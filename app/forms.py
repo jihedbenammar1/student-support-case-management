@@ -1,4 +1,5 @@
 from flask_wtf import FlaskForm
+from flask_wtf.file import FileAllowed, FileField, FileRequired
 from sqlalchemy import select
 from wtforms import HiddenField, PasswordField, SelectField, StringField, SubmitField, TextAreaField
 from wtforms.validators import DataRequired, Email, EqualTo, Length, ValidationError
@@ -107,3 +108,17 @@ class CaseRequestForm(FlaskForm):
                 f"Description must be at most {MAX_DESCRIPTION_LENGTH} characters."
             )
         field.data = cleaned
+
+
+class EvidenceForm(FlaskForm):
+    evidence = FileField(
+        "Evidence",
+        validators=[
+            FileRequired(message="Choose a file."),
+            FileAllowed(
+                ["pdf", "jpg", "jpeg", "png"],
+                message="Choose a PDF, JPEG, or PNG file.",
+            ),
+        ],
+    )
+    submit = SubmitField("Upload evidence")

@@ -15,7 +15,13 @@ class Config:
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER", "uploads")
-    MAX_CONTENT_LENGTH = int(os.environ.get("MAX_CONTENT_LENGTH", str(5 * 1024 * 1024)))
+    # The file limit is the number of bytes read from the upload stream.
+    # The request limit is larger so one 5 MiB file can fit in a multipart body.
+    # An environment value must not lower the request limit back to exactly 5 MiB.
+    MAX_EVIDENCE_BYTES = 5 * 1024 * 1024
+    MAX_UPLOAD_OVERHEAD_BYTES = 64 * 1024
+    MAX_CONTENT_LENGTH = MAX_EVIDENCE_BYTES + MAX_UPLOAD_OVERHEAD_BYTES
+    MAX_EVIDENCE_FILES = 5
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     # Leave this off for local HTTP. Set SESSION_COOKIE_SECURE=1 only behind HTTPS.

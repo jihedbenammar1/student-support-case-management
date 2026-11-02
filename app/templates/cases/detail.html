@@ -24,6 +24,46 @@
   </dl>
   <h2>Description</h2>
   <p class="description">{{ case.description }}</p>
+
+  <h2>Evidence</h2>
+  {% if evidence_items %}
+    <table class="case-table">
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Size</th>
+          <th>Uploaded</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in evidence_items %}
+          <tr>
+            <td>
+              <a href="{{ url_for('cases.download_evidence', case_ref=case.reference, stored_name=item.stored_name) }}">{{ item.original_name }}</a>
+            </td>
+            <td>{{ item.size_bytes }} bytes</td>
+            <td>{{ item.created_at|support_datetime }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>No evidence has been uploaded for this request.</p>
+  {% endif %}
+
+  {% if upload_limit_reached %}
+    <p>This request already has five files.</p>
+  {% else %}
+    <form method="post" action="{{ url_for('cases.upload_evidence', case_ref=case.reference) }}" enctype="multipart/form-data">
+      {{ form.hidden_tag() }}
+      <label for="evidence">Add evidence</label>
+      {{ form.evidence(id="evidence", accept=".pdf,.jpg,.jpeg,.png") }}
+      <p class="hint">PDF, JPEG, or PNG. One file, up to {{ evidence_limit_label }}.</p>
+      {% for error in form.evidence.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      <p class="actions">{{ form.submit(class="button") }}</p>
+    </form>
+  {% endif %}
+
   <p><a href="{{ url_for('cases.case_list') }}">Back to your requests</a></p>
 </section>
 {% endblock %}

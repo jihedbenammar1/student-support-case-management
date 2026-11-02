@@ -6,7 +6,7 @@ from flask_login import current_user, login_required
 from sqlalchemy import select
 
 from app.extensions import db
-from app.models import Case
+from app.models import Case, Evidence
 
 _CASE_REFERENCE = re.compile(r"^[0-9a-f]{16}$")
 
@@ -75,3 +75,35 @@ def cases_for_current_student():
         .where(Case.student_id == current_user.id)
         .order_by(Case.created_at.desc(), Case.id.desc())
     ).all()
+
+
+def _exact_stored_name(stored_name):
+    if not isinstance(stored_name, str) or not stored_name:
+        return False
+    if stored_name.strip() != stored_name:
+        return False
+    if any(separator in stored_name for separator in ("/", "\\", "\x00")):
+        return False
+    if stored_name in {".", ".."} or ".." in stored_name:
+        return False
+    return True
+
+
+def get_evidence_for_current_user(case_id, stored_name):
+    """Return evidence this user may see for one case.
+
+    The case rules match get_case_for_current_user(). The stored name must be
+    exactly the name on that case. Missing and unauthorised evidence both
+    return None.
+    """
+    if not _exact_stored_name(stored_name):
+        return None
+    case = get_case_for_current_user(case_id)
+    if case is None:
+        return None
+    return db.session.scalar(
+        select(Evidence).where(
+            Evidence.case_id == case.id,
+            Evidence.stored_name == stored_name,
+        )
+    )

@@ -2,6 +2,7 @@ import os
 from datetime import datetime
 
 from flask import Flask, render_template, session
+from werkzeug.exceptions import RequestEntityTooLarge
 from flask_login import current_user
 from sqlalchemy import text
 
@@ -32,6 +33,11 @@ def create_app(test_config=None):
     os.makedirs(app.instance_path, exist_ok=True)
     app.config["SQLALCHEMY_DATABASE_URI"] = _resolve_sqlite_uri(
         app.config["SQLALCHEMY_DATABASE_URI"], app.instance_path
+    )
+    from app.files import resolve_upload_folder
+
+    app.config["UPLOAD_FOLDER"] = resolve_upload_folder(
+        app.config.get("UPLOAD_FOLDER"), _PROJECT_ROOT
     )
 
     db.init_app(app)
@@ -66,6 +72,10 @@ def create_app(test_config=None):
     @app.errorhandler(404)
     def not_found(_error):
         return render_template("not_found.html"), 404
+
+    @app.errorhandler(RequestEntityTooLarge)
+    def request_too_large(_error):
+        return render_template("request_too_large.html"), 413
 
     @app.errorhandler(429)
     def too_many_requests(_error):

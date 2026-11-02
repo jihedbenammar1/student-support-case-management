@@ -66,14 +66,40 @@ Nothing in this log is a test result. A stage is Complete only when its files or
   - A staff-note row is not rendered. A description containing a script tag is escaped.
   - `POST /cases/new` without a CSRF token returns 400 and saves nothing. `WTF_CSRF_ENABLED` stays on.
   - Invalid categories, blank descriptions, and 4001-character descriptions are rejected.
-- Not implemented: evidence upload, officer case handling, staff-note screens, and messaging.
+- Not implemented in this stage: evidence upload (done in Stage 5), officer case handling, staff-note screens, and messaging.
 - Tests: `.\venv\Scripts\python.exe -m pytest -q` resulted in `49 passed in 10.46s`. No tests failed or were skipped. The tests used temporary SQLite files. No development database file was created.
 
 ## Stage 5 — Evidence upload
 
-- Status: Pending
-- Scope: mandatory upload of supporting evidence, stored outside the web root, with type and size checks.
-- Tests: not written and not run.
+- Status: Complete on 2026-11-02 for private student upload and download. Officer and administrator HTTP routes are not provided.
+- Implemented:
+  - `POST /cases/<case_ref>/evidence` accepts one PDF, JPEG, or PNG from the owning student. The form uses CSRF. The browser MIME type is ignored. The extension must match the file signature (`%PDF`, `\xFF\xD8\xFF`, or `\x89PNG`). Empty files are rejected.
+  - The stored name is `secrets.token_hex(16)` plus the validated extension. The original filename is cleaned for display only and is never used as a filesystem path.
+  - A file is written to a `.partial` name, checked while streaming, then renamed with `os.replace`. A failed check, a database failure, or an audit failure rolls the transaction back and deletes the partial and final files.
+  - A case can hold five evidence rows. The count is checked before writing and again after the insert, before commit.
+  - `GET /cases/<case_ref>/evidence/<stored_name>` is student-only. The response is an attachment, with a MIME type taken from the extension, `X-Content-Type-Options: nosniff`, and `Cache-Control: private, no-store`.
+  - `get_evidence_for_current_user()` follows the existing case policy and also requires the evidence to belong to that case under the exact stored name. The download route still requires the student role, so an officer or administrator receives 403 from the route.
+  - The request body limit is 5 MiB plus 64 KiB. The file-byte limit stays 5 MiB and is counted from the stream. `MAX_CONTENT_LENGTH` is not read from the environment. A larger body returns the 413 page.
+  - Relative upload paths are resolved from the project root. Absolute paths are kept. A path inside `app/static` or `app/templates` is rejected before the directory is created. The directory is not served as a static URL.
+  - A successful upload writes `evidence_uploaded` with the evidence id and `<extension> <size>`. The original filename, file contents, and storage path are not recorded. Downloads are not audited.
+  - The student case page lists filename, size, and upload date, offers a download link and a one-file upload form, and says when five files are already stored.
+- Database change: none. The existing `Evidence` model is unchanged.
+- Tested security controls:
+  - Valid PDF, JPEG (`.jpg` and `.jpeg`), and PNG uploads are stored under random names. A download returns the same bytes and the required headers.
+  - A claimed MIME type of `text/html` does not change the checks. A bad extension, a signature mismatch, and an empty file are rejected and leave no rows or partial files.
+  - A sixth file is rejected in a single sequential session. A request with two file parts, including two files under the same form field, saves neither file. A path-style original name cannot place a file outside the upload directory.
+  - A missing CSRF token returns 400. An anonymous request redirects to `/login`. Another student's case and evidence return the same 404 page. Evidence owned by Case A also returns that 404 page when requested through Case B by the same student.
+  - Officer and administrator requests to the upload and download routes return 403. An officer who is assigned to the case still receives 403 from the student-only download route.
+  - Calling the helper directly allows an assigned officer and an administrator, and refuses an officer who is not assigned.
+  - A failed database commit deletes the stored file and does not show the exception text. A body over the configured request limit returns 413. A file at the configured byte limit is accepted, and one extra byte is rejected.
+  - Test uploads are written only under an absolute temporary upload directory. A before-and-after snapshot checks that the project `uploads` directory is unchanged, whether or not it already contains files.
+  - The audit row contains the extension and size, and not the original filename or file contents.
+- Residual risk:
+  - A crash after `os.replace` and before the database commit can leave an orphan file. This stage does not add a cleanup job.
+  - The five-file limit is enforced by the application, not by a database constraint. Concurrent uploads around that limit were not stress-tested.
+  - Evidence is not encrypted at rest, and uploads are not scanned for malware.
+- Not implemented: officer or administrator evidence routes, and download audit records.
+- Tests: `.\venv\Scripts\python.exe -m pytest -q` resulted in `72 passed in 18.02s`. No tests failed or were skipped. The tests used temporary SQLite files and temporary upload directories. They did not modify `instance/sscms.db` or the project `uploads` directory. `git diff --check` reported no whitespace errors.
 
 ## Stage 6 — Officer case handling
 
