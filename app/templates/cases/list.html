@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Your requests — Student Support{% endblock %}
+{% block content %}
+<section class="panel">
+  <p class="eyebrow">Student</p>
+  <h1>Your support requests</h1>
+  <p class="actions"><a class="button" href="{{ url_for('cases.create_case') }}">Submit a request</a></p>
+  {% if cases %}
+    <table class="case-table">
+      <thead>
+        <tr>
+          <th>Request ID</th>
+          <th>Category</th>
+          <th>Submitted</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for case in cases %}
+          <tr>
+            <td><a href="{{ url_for('cases.case_detail', case_ref=case.reference) }}">{{ case.reference }}</a></td>
+            <td>{{ case.category }}</td>
+            <td>{{ case.created_at|support_datetime }}</td>
+            <td><span class="status status-{{ case.status|lower|replace(' ', '-') }}">{{ case.status }}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>You have not submitted a support request yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

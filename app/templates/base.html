@@ -10,10 +10,36 @@
   <header class="site-header">
     <div class="wrap header-row">
       <a class="brand" href="{{ url_for('main.home') }}">Student Support</a>
-      <p class="tagline">Case management</p>
+      <nav class="nav">
+        {% if current_user.is_authenticated %}
+          {% if current_user.role == "student" %}
+            <a href="{{ url_for('dashboards.student_home') }}">Dashboard</a>
+          {% elif current_user.role == "officer" %}
+            <a href="{{ url_for('dashboards.officer_home') }}">Dashboard</a>
+          {% elif current_user.role == "admin" %}
+            <a href="{{ url_for('dashboards.admin_home') }}">Dashboard</a>
+          {% endif %}
+          <form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="button button-quiet">Sign out</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}">Sign in</a>
+          <a href="{{ url_for('auth.register') }}">Register</a>
+        {% endif %}
+      </nav>
     </div>
   </header>
   <main class="wrap">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <ul class="flashes">
+          {% for category, message in messages %}
+            <li class="flash flash-{{ category }}">{{ message }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
     {% block content %}{% endblock %}
   </main>
 </body>

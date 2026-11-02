@@ -1,9 +1,12 @@
+import secrets
 from datetime import datetime, timezone
 
 from flask_login import UserMixin
+from sqlalchemy.orm import validates
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extensions import db
+from app.security import normalize_email, password_errors, validate_assigned_role
 
 ROLES = ("student", "officer", "admin")
 CATEGORIES = (
@@ -21,6 +24,11 @@ def utcnow():
     return datetime.now(timezone.utc)
 
 
+def new_case_reference():
+    """Return a random public request id. The sequential primary key stays internal."""
+    return secrets.token_hex(8)
+
+
 class User(UserMixin, db.Model):
     __tablename__ = "users"
 
@@ -34,7 +42,18 @@ class User(UserMixin, db.Model):
     active = db.Column(db.Boolean, nullable=False, default=True)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
 
+    @validates("email")
+    def _normalize_email(self, _key, value):
+        return normalize_email(value)
+
+    @validates("role")
+    def _validate_role(self, _key, value):
+        return validate_assigned_role(value)
+
     def set_password(self, password):
+        errors = password_errors(password)
+        if errors:
+            raise ValueError(" ".join(errors))
         self.password_hash = generate_password_hash(password)
 
     def check_password(self, password):
@@ -49,6 +68,9 @@ class Case(db.Model):
     __tablename__ = "cases"
 
     id = db.Column(db.Integer, primary_key=True)
+    reference = db.Column(
+        db.String(32), unique=True, nullable=False, default=new_case_reference, index=True
+    )
     student_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
     category = db.Column(db.String(32), nullable=False)
     description = db.Column(db.Text, nullable=False)
@@ -56,6 +78,18 @@ class Case(db.Model):
     assigned_officer_id = db.Column(db.Integer, db.ForeignKey("users.id"), index=True)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+
+    @validates("category")
+    def _validate_category(self, _key, value):
+        if value not in CATEGORIES:
+            raise ValueError("Category is not supported.")
+        return value
+
+    @validates("status")
+    def _validate_status(self, _key, value):
+        if value not in STATUSES:
+            raise ValueError("Status is not supported.")
+        return value
 
     student = db.relationship("User", foreign_keys=[student_id])
     officer = db.relationship("User", foreign_keys=[assigned_officer_id])

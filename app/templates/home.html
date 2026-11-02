@@ -9,6 +9,7 @@
     The service currently relies on email and spreadsheets. This application replaces that
     process with role-based access and an audit trail.
   </p>
-  <p class="status-line">Application skeleton is running. Sign-in is added in a later stage.</p>
+  <p class="status-line">Students can register, sign in, and submit a support request.</p>
+  <p><a href="{{ url_for('auth.register') }}">Create a student account</a> or <a href="{{ url_for('auth.login') }}">sign in</a>.</p>
 </section>
 {% endblock %}

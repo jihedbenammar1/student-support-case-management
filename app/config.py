@@ -1,4 +1,5 @@
 import os
+from datetime import timedelta
 
 from dotenv import load_dotenv
 
@@ -17,8 +18,13 @@ class Config:
     MAX_CONTENT_LENGTH = int(os.environ.get("MAX_CONTENT_LENGTH", str(5 * 1024 * 1024)))
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
+    # Leave this off for local HTTP. Set SESSION_COOKIE_SECURE=1 only behind HTTPS.
     SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "0") == "1"
+    # Sliding timeout for a permanent session. Remember-me cookies are not used.
+    PERMANENT_SESSION_LIFETIME = timedelta(minutes=30)
+    SESSION_REFRESH_EACH_REQUEST = True
     # Staff-note encryption key. Placeholder only in .env.example; never commit a real key.
     NOTES_FERNET_KEY = os.environ.get("NOTES_FERNET_KEY")
     # Login throttling is enabled outside tests.
     RATELIMIT_ENABLED = os.environ.get("RATELIMIT_ENABLED", "1") == "1"
+    LOGIN_RATE_LIMIT = "5 per minute"

@@ -1,10 +1,14 @@
+import re
 from functools import wraps
 
 from flask import abort
 from flask_login import current_user, login_required
+from sqlalchemy import select
 
 from app.extensions import db
 from app.models import Case
+
+_CASE_REFERENCE = re.compile(r"^[0-9a-f]{16}$")
 
 
 def role_required(*roles):
@@ -21,19 +25,53 @@ def role_required(*roles):
     return decorator
 
 
-def get_case_for_current_user(case_id):
-    """Return a case the signed-in user is allowed to see, or 404.
+def _case_from_identifier(case_id):
+    """Find a case by internal id or public reference. No authorisation decision."""
+    if isinstance(case_id, bool) or case_id is None:
+        return None
+    if isinstance(case_id, int):
+        return db.session.get(Case, case_id)
+    if not isinstance(case_id, str):
+        return None
+    text_id = case_id.strip().lower()
+    if text_id.isdigit():
+        return db.session.get(Case, int(text_id))
+    if _CASE_REFERENCE.fullmatch(text_id) is None:
+        return None
+    return db.session.scalar(select(Case).where(Case.reference == text_id))
 
-    A 404 is used when the case exists but the user is outside its access
-    boundary, so the response does not confirm that another student's case id.
+
+def get_case_for_current_user(case_id):
+    """Return a case this user may see.
+
+    Anonymous, unknown, and unauthorised callers all receive None. The result
+    does not say whether the case exists.
     """
-    case = db.session.get(Case, case_id)
-    if case is None:
-        abort(404)
+    if not getattr(current_user, "is_authenticated", False):
+        return None
+    case = _case_from_identifier(case_id)
+    if case is None or not getattr(current_user, "is_active", False):
+        return None
     if current_user.role == "admin":
         return case
     if current_user.role == "student" and case.student_id == current_user.id:
         return case
     if current_user.role == "officer" and case.assigned_officer_id == current_user.id:
         return case
-    abort(404)
+    return None
+
+
+def cases_for_current_student():
+    """Return the signed-in student's cases, newest first.
+
+    Another user's id is never read from the request.
+    """
+    if not getattr(current_user, "is_authenticated", False):
+        return []
+    if getattr(current_user, "role", None) != "student":
+        return []
+    return db.session.scalars(
+        select(Case)
+        .where(Case.student_id == current_user.id)
+        .order_by(Case.created_at.desc(), Case.id.desc())
+    ).all()

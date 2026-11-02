@@ -31,10 +31,11 @@ body {
 
 .header-row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
   padding: 1rem 0;
+  flex-wrap: wrap;
 }
 
 .brand {
@@ -43,6 +44,16 @@ body {
   text-decoration: none;
   letter-spacing: 0.01em;
 }
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.nav a { color: inherit; }
+
+.nav form { margin: 0; }
 
 .tagline {
   margin: 0;
@@ -70,4 +81,106 @@ main { padding: 2rem 0 3rem; }
 
 h1 { margin: 0 0 0.75rem; font-size: 1.8rem; line-height: 1.2; }
 
-.status-line { color: var(--muted); }
+.status-line, .hint { color: var(--muted); }
+
+.narrow { max-width: 34rem; }
+
+label {
+  display: block;
+  margin-top: 0.9rem;
+  font-weight: 600;
+}
+
+input[type="email"],
+input[type="text"],
+input[type="password"],
+select,
+textarea {
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  background: #fff;
+}
+
+.actions { margin-top: 1.1rem; }
+
+textarea { min-height: 8rem; }
+
+.button, a.button {
+  display: inline-block;
+  background: var(--teal);
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  padding: 0.55rem 0.95rem;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.button-quiet {
+  background: transparent;
+  color: inherit;
+  border: 1px solid currentColor;
+  padding: 0.3rem 0.7rem;
+}
+
+.error {
+  color: #8a2b2b;
+  margin: 0.3rem 0 0;
+}
+
+.flashes {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+}
+
+.flash {
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+}
+
+.flash-error { background: #f8e8e4; }
+
+.flash-success { background: #e5f0ea; }
+
+.case-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+}
+
+.case-table th,
+.case-table td {
+  text-align: left;
+  padding: 0.55rem 0.4rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.status {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: #e7eef0;
+  font-size: 0.85rem;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0;
+}
+
+.facts dt { font-weight: 700; }
+
+.facts dd { margin: 0; }
+
+.description { white-space: pre-wrap; }
+
+h2 { font-size: 1.15rem; }

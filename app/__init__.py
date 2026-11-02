@@ -1,24 +1,130 @@
 import os
+from datetime import datetime
 
-from flask import Flask
+from flask import Flask, render_template, session
+from flask_login import current_user
+from sqlalchemy import text
 
 from app.config import Config
+from app.extensions import csrf, db, limiter, login_manager
+
+_PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
+_INSTANCE_PATH = os.path.join(_PROJECT_ROOT, "instance")
 
 
 def create_app(test_config=None):
-    """Application factory. Later stages register database, auth, and blueprints here."""
-    app = Flask(__name__, instance_relative_config=True)
+    """Build the application and attach the existing extensions.
+
+    Database tables are not created here. Call init_db() inside an application
+    context when the configured database should be created and opened.
+    """
+    app = Flask(__name__, instance_path=_INSTANCE_PATH)
     app.config.from_object(Config)
     if test_config:
         app.config.update(test_config)
 
     if not app.config.get("SECRET_KEY"):
-        # A missing key must fail closed once sessions exist. The home page can still render.
-        app.config["SECRET_KEY"] = None
+        raise RuntimeError(
+            "SECRET_KEY is not set. Set it in the environment, or pass SECRET_KEY "
+            "in the application configuration. Tests must supply their own secret."
+        )
 
     os.makedirs(app.instance_path, exist_ok=True)
+    app.config["SQLALCHEMY_DATABASE_URI"] = _resolve_sqlite_uri(
+        app.config["SQLALCHEMY_DATABASE_URI"], app.instance_path
+    )
 
+    db.init_app(app)
+    login_manager.init_app(app)
+    csrf.init_app(app)
+    limiter.init_app(app)
+    login_manager.user_loader(_load_user)
+
+    # Importing the model classes registers their tables on the SQLAlchemy metadata.
+    # This import must not be written as "import app.models": that would replace
+    # the Flask instance stored in the local name "app".
+    from app.models import AuditLog, Case, Evidence, Message, Note, User
+
+    _registered_models = (User, Case, Note, Message, Evidence, AuditLog)
+
+    from app.routes.auth import bp as auth_bp
+    from app.routes.cases import bp as cases_bp
+    from app.routes.dashboards import bp as dashboards_bp
     from app.routes.main import bp as main_bp
 
     app.register_blueprint(main_bp)
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(cases_bp)
+    app.register_blueprint(dashboards_bp)
+
+    @app.template_filter("support_datetime")
+    def support_datetime(value):
+        if isinstance(value, datetime):
+            return value.strftime("%d %b %Y, %H:%M UTC")
+        return "" if value is None else value
+
+    @app.errorhandler(404)
+    def not_found(_error):
+        return render_template("not_found.html"), 404
+
+    @app.errorhandler(429)
+    def too_many_requests(_error):
+        return render_template("too_many_requests.html"), 429
+
+    @app.before_request
+    def refresh_authenticated_session():
+        # An authenticated session expires after 30 minutes without a request.
+        # This does not set a persistent remember-me cookie.
+        if current_user.is_authenticated:
+            session.permanent = True
+            session.modified = True
+
+    @app.cli.command("init-db")
+    def init_db_command():
+        """Create the SQLite tables for the registered models."""
+        init_db(app)
+        print("Database initialised.")
+
     return app
+
+
+def init_db(app):
+    """Create every registered table and open the configured database."""
+    with app.app_context():
+        db.create_all()
+        with db.engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+
+
+def _load_user(user_id):
+    from app.models import User
+
+    if isinstance(user_id, bool):
+        return None
+    try:
+        primary_key = int(user_id)
+    except (TypeError, ValueError):
+        return None
+    user = db.session.get(User, primary_key)
+    if user is None or not user.is_active:
+        return None
+    return user
+
+
+def _resolve_sqlite_uri(uri, instance_path):
+    """Place a relative SQLite file inside the Flask instance directory.
+
+    Absolute URIs and in-memory databases are left unchanged so tests can
+    point at a temporary file without touching the development database.
+    """
+    prefix = "sqlite:///"
+    if not uri.startswith(prefix):
+        return uri
+    path = uri[len(prefix) :]
+    if path in {":memory:", ""} or os.path.isabs(path):
+        return uri
+    relative = path.replace("\\", "/")
+    if relative.startswith("instance/"):
+        relative = relative[len("instance/") :]
+    absolute = os.path.join(instance_path, relative)
+    return prefix + absolute.replace("\\", "/")

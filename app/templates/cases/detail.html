@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Request {{ case.reference }} — Student Support{% endblock %}
+{% block content %}
+<section class="panel">
+  <p class="eyebrow">Student</p>
+  <h1>Support request</h1>
+  <dl class="facts">
+    <dt>Request ID</dt>
+    <dd>{{ case.reference }}</dd>
+    <dt>Category</dt>
+    <dd>{{ case.category }}</dd>
+    <dt>Status</dt>
+    <dd><span class="status status-{{ case.status|lower|replace(' ', '-') }}">{{ case.status }}</span></dd>
+    <dt>Submitted</dt>
+    <dd>{{ case.created_at|support_datetime }}</dd>
+    <dt>Last updated</dt>
+    <dd>{{ case.updated_at|support_datetime }}</dd>
+    <dt>Student</dt>
+    <dd>{{ case.student.name }}</dd>
+    <dt>Student ID</dt>
+    <dd>{{ case.student.external_id }}</dd>
+    <dt>Course</dt>
+    <dd>{{ case.student.course or "Not recorded" }}</dd>
+  </dl>
+  <h2>Description</h2>
+  <p class="description">{{ case.description }}</p>
+  <p><a href="{{ url_for('cases.case_list') }}">Back to your requests</a></p>
+</section>
+{% endblock %}
