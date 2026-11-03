@@ -5,11 +5,12 @@ from wtforms import HiddenField, PasswordField, SelectField, StringField, Submit
 from wtforms.validators import DataRequired, Email, EqualTo, Length, ValidationError
 
 from app.extensions import db
-from app.models import CATEGORIES, User
+from app.models import CATEGORIES, STATUSES, User
 from app.security import normalize_email, password_errors
 
 MIN_DESCRIPTION_LENGTH = 10
 MAX_DESCRIPTION_LENGTH = 4000
+MAX_NOTE_LENGTH = 4000
 
 
 def _lowercase_email(value):
@@ -106,6 +107,34 @@ class CaseRequestForm(FlaskForm):
         if len(cleaned) > MAX_DESCRIPTION_LENGTH:
             raise ValidationError(
                 f"Description must be at most {MAX_DESCRIPTION_LENGTH} characters."
+            )
+        field.data = cleaned
+
+
+class CaseStatusForm(FlaskForm):
+    status = SelectField(
+        "Status",
+        choices=[(name, name) for name in STATUSES],
+        validators=[DataRequired(message="Choose a supported status.")],
+    )
+    submit = SubmitField("Update status")
+
+    def validate_status(self, field):
+        if field.data not in STATUSES:
+            raise ValidationError("Choose a supported status.")
+
+
+class StaffNoteForm(FlaskForm):
+    body = TextAreaField("Internal note")
+    submit = SubmitField("Add internal note")
+
+    def validate_body(self, field):
+        cleaned = field.data.strip() if isinstance(field.data, str) else ""
+        if not cleaned:
+            raise ValidationError("Enter an internal note.")
+        if len(cleaned) > MAX_NOTE_LENGTH:
+            raise ValidationError(
+                f"Internal note must be at most {MAX_NOTE_LENGTH} characters."
             )
         field.data = cleaned
 

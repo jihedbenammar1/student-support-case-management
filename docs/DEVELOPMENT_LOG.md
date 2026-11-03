@@ -103,9 +103,34 @@ Nothing in this log is a test result. A stage is Complete only when its files or
 
 ## Stage 6 — Officer case handling
 
-- Status: Pending
-- Scope: mandatory officer actions to view assigned cases, update status, and add staff notes that students cannot see.
-- Tests: not written and not run.
+- Status: Complete on 2026-11-03 for assigned-case viewing, status updates, encrypted staff notes, and read-only evidence download.
+- Implemented:
+  - `GET /dashboard/officer` counts the signed-in officer's cases by the four existing statuses and lists the recently updated ones. The officer id comes from the session.
+  - `GET /officer/cases` lists only cases assigned to that officer, with reference, category, status, submission date, and last updated date.
+  - `GET /officer/cases/<case_ref>` shows the request, student, evidence, status form, and decrypted internal notes. The address must be the 16-character public reference. A short database id is rejected. A 16-digit reference is read as a reference, not as a primary key.
+  - `POST /officer/cases/<case_ref>/status` accepts only New, In Progress, Awaiting Student, and Closed. Extra posted fields are ignored. `updated_at` is set in the same transaction as an audit row `status_updated`, whose details are the old and new status only.
+  - `POST /officer/cases/<case_ref>/notes` stores Fernet ciphertext from `encrypt_note()`. The author is the signed-in officer. The plaintext is limited to 4000 characters. `note_created` records the note id and empty details. A missing or invalid `NOTES_FERNET_KEY` stores nothing and does not keep plaintext. A note that cannot be decrypted is shown as "This note could not be read."
+  - `GET /officer/cases/<case_ref>/evidence/<stored_name>` reuses `get_evidence_for_current_user()` and the existing attachment headers. There is no officer upload route. The student evidence routes are unchanged.
+  - `flask create-officer` and `flask assign-case` are local CLI commands. The password is read with `getpass`, not as an argument. Assignment is a conditional update: the officer is stored only when `assigned_officer_id` is null, and the audit row is committed in that same transaction. Zero changed rows rejects the command instead of replacing an existing officer. An inactive or non-officer account is rejected. The assignment audit does not depend on a web session.
+- Database change: none. Ciphertext is stored in the existing `notes.body` column.
+- Tested security controls:
+  - Anonymous officer requests redirect to `/login`. Students and administrators receive 403.
+  - An officer sees only assigned cases. An unassigned case and another officer's case stay hidden. The other officer's detail and download requests return the generic 404.
+  - A valid status update changes `updated_at` and ignores forged student, officer, category, description, and reference fields. An invalid status or a missing CSRF token changes nothing.
+  - A saved note body is ciphertext. The officer page shows the plaintext, escaped. The student case page shows neither the plaintext nor the ciphertext. A note post without CSRF, an empty note, and a 4001-character note save nothing.
+  - Opening a case does not change `updated_at`. A status or note post from another officer returns the generic 404 and leaves the case unchanged.
+  - A missing key and an invalid key store no note. After the key changes, the old note shows the safe error and a note saved with the new key still appears.
+  - An assigned officer can download evidence from the officer route. The same officer still receives 403 from the student evidence route. An unassigned officer receives 404. Evidence from one case cannot be downloaded through another case reference.
+  - A failed commit leaves the status, note, and audit rows unchanged, and the exception text is not shown.
+  - The CLI tests use a temporary database. Command output does not contain the password or password hash. A duplicate email, a weak password, and a mismatched confirmation create no account. A real unassigned case is not given to a student. A second or competing assignment does not replace the first officer, and only the intended case receives an audit row.
+- Residual risk:
+  - Changing or losing `NOTES_FERNET_KEY` makes older notes unreadable. The application does not generate a replacement key.
+  - Evidence files are still not encrypted, and uploads are still not scanned for malware.
+  - A crash after a file rename and before commit can still leave an orphan evidence file.
+  - The five-file evidence limit is still an application check, not a database constraint, and was not stress-tested.
+  - Officer accounts and case assignment are local CLI actions. There is no administrator screen for them.
+- Not implemented: in-app messages, the administrator dashboard, officer evidence upload, and download audit records.
+- Tests: `.\venv\Scripts\python.exe -m pytest -q` resulted in `92 passed in 28.96s`. No tests failed or were skipped. The tests used temporary SQLite files and temporary upload directories. They did not modify `instance/sscms.db` or the project `uploads` directory. The new CLI commands were not run against the development database. `git diff --check` reported no whitespace errors.
 
 ## Stage 7 — Contact students
 

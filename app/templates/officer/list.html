@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Assigned cases — Student Support{% endblock %}
+{% block content %}
+<section class="panel">
+  <p class="eyebrow">Support officer</p>
+  <h1>Assigned cases</h1>
+  {% if cases %}
+    <table class="case-table">
+      <thead>
+        <tr>
+          <th>Request ID</th>
+          <th>Category</th>
+          <th>Status</th>
+          <th>Submitted</th>
+          <th>Last updated</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for case in cases %}
+          <tr>
+            <td><a href="{{ url_for('officer.case_detail', case_ref=case.reference) }}">{{ case.reference }}</a></td>
+            <td>{{ case.category }}</td>
+            <td><span class="status status-{{ case.status|lower|replace(' ', '-') }}">{{ case.status }}</span></td>
+            <td>{{ case.created_at|support_datetime }}</td>
+            <td>{{ case.updated_at|support_datetime }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>No cases are assigned to you.</p>
+  {% endif %}
+</section>
+{% endblock %}

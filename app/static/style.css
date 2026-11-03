@@ -184,4 +184,10 @@ textarea { min-height: 8rem; }
 
 .description { white-space: pre-wrap; }
 
+.note {
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--line);
+}
+
 h2 { font-size: 1.15rem; }

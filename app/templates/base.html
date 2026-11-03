@@ -16,6 +16,7 @@
             <a href="{{ url_for('dashboards.student_home') }}">Dashboard</a>
           {% elif current_user.role == "officer" %}
             <a href="{{ url_for('dashboards.officer_home') }}">Dashboard</a>
+            <a href="{{ url_for('officer.case_list') }}">Cases</a>
           {% elif current_user.role == "admin" %}
             <a href="{{ url_for('dashboards.admin_home') }}">Dashboard</a>
           {% endif %}

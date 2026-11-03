@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Request {{ case.reference }} — Officer{% endblock %}
+{% block content %}
+<section class="panel">
+  <p class="eyebrow">Support officer</p>
+  <h1>Assigned request</h1>
+  <dl class="facts">
+    <dt>Request ID</dt>
+    <dd>{{ case.reference }}</dd>
+    <dt>Category</dt>
+    <dd>{{ case.category }}</dd>
+    <dt>Status</dt>
+    <dd><span class="status status-{{ case.status|lower|replace(' ', '-') }}">{{ case.status }}</span></dd>
+    <dt>Submitted</dt>
+    <dd>{{ case.created_at|support_datetime }}</dd>
+    <dt>Last updated</dt>
+    <dd>{{ case.updated_at|support_datetime }}</dd>
+    <dt>Student</dt>
+    <dd>{{ case.student.name }}</dd>
+    <dt>Student ID</dt>
+    <dd>{{ case.student.external_id }}</dd>
+    <dt>Course</dt>
+    <dd>{{ case.student.course or "Not recorded" }}</dd>
+  </dl>
+  <h2>Description</h2>
+  <p class="description">{{ case.description }}</p>
+
+  <h2>Evidence</h2>
+  {% if evidence_items %}
+    <table class="case-table">
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Size</th>
+          <th>Uploaded</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in evidence_items %}
+          <tr>
+            <td>
+              <a href="{{ url_for('officer.download_evidence', case_ref=case.reference, stored_name=item.stored_name) }}">{{ item.original_name }}</a>
+            </td>
+            <td>{{ item.size_bytes }} bytes</td>
+            <td>{{ item.created_at|support_datetime }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>No evidence has been uploaded for this request.</p>
+  {% endif %}
+
+  <h2>Update status</h2>
+  <form method="post" action="{{ url_for('officer.update_status', case_ref=case.reference) }}">
+    {{ status_form.hidden_tag() }}
+    <label for="status">Status</label>
+    {{ status_form.status(id="status") }}
+    {% for error in status_form.status.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    <p class="actions">{{ status_form.submit(class="button") }}</p>
+  </form>
+
+  <h2>Internal notes</h2>
+  <p class="hint">Internal notes are visible to staff only.</p>
+  {% if notes %}
+    {% for note in notes %}
+      <article class="note">
+        <p class="hint">{{ note.author }} · {{ note.created_at|support_datetime }}</p>
+        {% if note.text %}
+          <p class="description">{{ note.text }}</p>
+        {% else %}
+          <p>This note could not be read.</p>
+        {% endif %}
+      </article>
+    {% endfor %}
+  {% else %}
+    <p>No internal notes have been added.</p>
+  {% endif %}
+  <form method="post" action="{{ url_for('officer.add_note', case_ref=case.reference) }}">
+    {{ note_form.hidden_tag() }}
+    <label for="note-body">Add an internal note</label>
+    {{ note_form.body(id="note-body") }}
+    {% for error in note_form.body.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    <p class="actions">{{ note_form.submit(class="button") }}</p>
+  </form>
+
+  <p><a href="{{ url_for('officer.case_list') }}">Back to assigned cases</a></p>
+</section>
+{% endblock %}

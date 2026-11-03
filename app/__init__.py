@@ -53,15 +53,19 @@ def create_app(test_config=None):
 
     _registered_models = (User, Case, Note, Message, Evidence, AuditLog)
 
+    from app.cli import register_cli
     from app.routes.auth import bp as auth_bp
     from app.routes.cases import bp as cases_bp
     from app.routes.dashboards import bp as dashboards_bp
     from app.routes.main import bp as main_bp
+    from app.routes.officer import bp as officer_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(cases_bp)
     app.register_blueprint(dashboards_bp)
+    app.register_blueprint(officer_bp)
+    register_cli(app)
 
     @app.template_filter("support_datetime")
     def support_datetime(value):

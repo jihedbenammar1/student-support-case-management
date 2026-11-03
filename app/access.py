@@ -34,11 +34,13 @@ def _case_from_identifier(case_id):
     if not isinstance(case_id, str):
         return None
     text_id = case_id.strip().lower()
+    # A public reference is always 16 hex characters. Check that before a
+    # numeric primary key so an all-digit reference is not treated as an id.
+    if _CASE_REFERENCE.fullmatch(text_id):
+        return db.session.scalar(select(Case).where(Case.reference == text_id))
     if text_id.isdigit():
         return db.session.get(Case, int(text_id))
-    if _CASE_REFERENCE.fullmatch(text_id) is None:
-        return None
-    return db.session.scalar(select(Case).where(Case.reference == text_id))
+    return None
 
 
 def get_case_for_current_user(case_id):
@@ -59,6 +61,36 @@ def get_case_for_current_user(case_id):
     if current_user.role == "officer" and case.assigned_officer_id == current_user.id:
         return case
     return None
+
+
+def get_case_for_current_user_by_reference(case_ref):
+    """Return an authorised case addressed only by its public reference.
+
+    Short numbers and other non-reference strings return None. A 16-digit
+    reference stays a reference and is not read as a sequential id.
+    """
+    if not isinstance(case_ref, str):
+        return None
+    text_id = case_ref.strip().lower()
+    if _CASE_REFERENCE.fullmatch(text_id) is None:
+        return None
+    return get_case_for_current_user(text_id)
+
+
+def cases_for_current_officer():
+    """Return cases assigned to the signed-in officer, most recently updated first.
+
+    The officer id always comes from the session, never from the request.
+    """
+    if not getattr(current_user, "is_authenticated", False):
+        return []
+    if getattr(current_user, "role", None) != "officer":
+        return []
+    return db.session.scalars(
+        select(Case)
+        .where(Case.assigned_officer_id == current_user.id)
+        .order_by(Case.updated_at.desc(), Case.id.desc())
+    ).all()
 
 
 def cases_for_current_student():
