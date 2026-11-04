@@ -11,6 +11,17 @@ from app.extensions import csrf, db, limiter, login_manager
 
 _PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 _INSTANCE_PATH = os.path.join(_PROJECT_ROOT, "instance")
+# These headers are safe on local HTTP. They do not enable HSTS or the Secure
+# cookie flag. A production deployment needs HTTPS and SESSION_COOKIE_SECURE=1.
+_SECURITY_HEADERS = (
+    ("X-Content-Type-Options", "nosniff"),
+    ("X-Frame-Options", "DENY"),
+    ("Referrer-Policy", "no-referrer"),
+    (
+        "Content-Security-Policy",
+        "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    ),
+)
 
 
 def create_app(test_config=None):
@@ -86,6 +97,12 @@ def create_app(test_config=None):
     @app.errorhandler(429)
     def too_many_requests(_error):
         return render_template("too_many_requests.html"), 429
+
+    @app.after_request
+    def add_security_headers(response):
+        for name, value in _SECURITY_HEADERS:
+            response.headers[name] = value
+        return response
 
     @app.before_request
     def refresh_authenticated_session():

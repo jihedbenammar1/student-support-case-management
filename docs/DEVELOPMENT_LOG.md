@@ -184,9 +184,15 @@ Nothing in this log is a test result. A stage is Complete only when its files or
 
 ## Stage 9 — Security hardening
 
-- Status: Pending
-- Scope: response headers and protection of staff notes. Login rate limiting, CSRF on the authentication forms, and the session cookie flags were implemented and tested in Stage 3. Each remaining control stays “implemented” until a test for it has been run.
-- Tests: not written and not run for the remaining controls.
+- Status: Complete on 2026-11-04 for the approved header control only.
+- Objective: add browser response headers after the Stage 9 inspection. The inspection found no critical or high defect. The approved item was S9-01, missing security headers. Staff notes were already encrypted in Stage 6, so this stage does not change encryption.
+- Risk addressed: a signed-in browser could load the application inside another site's frame, and responses did not tell browsers to avoid content sniffing or to limit where resources and forms may be used.
+- Implemented: one `after_request` handler sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and `Content-Security-Policy: default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`. The policy has no `unsafe-inline` or `unsafe-eval`. Templates use the local stylesheet only, with no inline script, inline style, data URL, or external font. Existing download responses still set `Cache-Control: private, no-store`. Local HTTP is unchanged: HSTS is not set, and `SESSION_COOKIE_SECURE` stays off unless the environment sets it for an HTTPS deployment.
+- Files changed: `app/__init__.py`, `tests/test_security_headers.py`, and this log.
+- Production: this prototype is for local HTTP. A deployed copy needs HTTPS. Set `SESSION_COOKIE_SECURE=1` only behind HTTPS. Do not turn that flag on for the local HTTP server.
+- Remaining low-severity findings, not changed in this stage: registration confirms an existing email; login does not clear the previous session; `create-officer` does not apply the 128-character password cap; a student can open their own case by its numeric id; overlapping uploads can pass the five-file check; failed note decryption keeps the original exception chain.
+- Residual risk: case descriptions and evidence bytes are plaintext; evidence is not scanned for malware; losing a Fernet key makes the matching notes or messages unreadable; an officer deactivated after assignment can remain the assignee; login throttling is in memory; audit rows, including IP addresses, are kept without a retention limit. Bandit 1.8.6 cannot complete a scan on this Python version because it uses the removed `ast.Num` API and then skips the source files. That is a scanner limitation, not a clean security scan. Dependencies were not changed to force a Bandit result.
+- Tests: `.\venv\Scripts\python.exe -m pytest -q` resulted in `152 passed in 61.16s`. No tests failed or were skipped. The earlier 142 tests still pass. The tests used temporary SQLite files and temporary upload directories. They did not modify `instance/sscms.db` or the project `uploads` directory. No encryption key was rotated. `.\venv\Scripts\python.exe -m pip check` reported no broken requirements. `git diff --check` reported no whitespace errors.
 
 ## Stage 10 — Testing evidence
 
