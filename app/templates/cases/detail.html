@@ -64,6 +64,33 @@
     </form>
   {% endif %}
 
+  <h2 id="messages">Messages</h2>
+  {% if messages %}
+    {% for message in messages %}
+      <article class="message">
+        <p class="hint">{{ message.sender_name }} · {{ message.sender_role }} · {{ message.created_at|support_datetime }}</p>
+        {% if message.text %}
+          <p class="message-body">{{ message.text }}</p>
+        {% else %}
+          <p>This message could not be read.</p>
+        {% endif %}
+      </article>
+    {% endfor %}
+  {% else %}
+    <p>No messages have been sent.</p>
+  {% endif %}
+  {% if message_block_reason %}
+    <p>{{ message_block_reason }}</p>
+  {% else %}
+    <form method="post" action="{{ url_for('cases.add_message', case_ref=case.reference) }}">
+      {{ message_form.hidden_tag() }}
+      <label for="message-body">Send a message</label>
+      {{ message_form.body(id="message-body") }}
+      {% for error in message_form.body.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      <p class="actions">{{ message_form.submit(class="button") }}</p>
+    </form>
+  {% endif %}
+
   <p><a href="{{ url_for('cases.case_list') }}">Back to your requests</a></p>
 </section>
 {% endblock %}

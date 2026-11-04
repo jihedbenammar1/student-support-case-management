@@ -11,6 +11,7 @@ from app.security import normalize_email, password_errors
 MIN_DESCRIPTION_LENGTH = 10
 MAX_DESCRIPTION_LENGTH = 4000
 MAX_NOTE_LENGTH = 4000
+MAX_MESSAGE_LENGTH = 4000
 
 
 def _lowercase_email(value):
@@ -135,6 +136,21 @@ class StaffNoteForm(FlaskForm):
         if len(cleaned) > MAX_NOTE_LENGTH:
             raise ValidationError(
                 f"Internal note must be at most {MAX_NOTE_LENGTH} characters."
+            )
+        field.data = cleaned
+
+
+class MessageForm(FlaskForm):
+    body = TextAreaField("Message")
+    submit = SubmitField("Send message")
+
+    def validate_body(self, field):
+        cleaned = field.data.strip() if isinstance(field.data, str) else ""
+        if not cleaned:
+            raise ValidationError("Enter a message.")
+        if len(cleaned) > MAX_MESSAGE_LENGTH:
+            raise ValidationError(
+                f"Message must be at most {MAX_MESSAGE_LENGTH} characters."
             )
         field.data = cleaned
 

@@ -31,6 +31,8 @@ class Config:
     SESSION_REFRESH_EACH_REQUEST = True
     # Staff-note encryption key. Placeholder only in .env.example; never commit a real key.
     NOTES_FERNET_KEY = os.environ.get("NOTES_FERNET_KEY")
+    # Message encryption key. Separate from the staff-note key. Placeholder only.
+    MESSAGES_FERNET_KEY = os.environ.get("MESSAGES_FERNET_KEY")
     # Login throttling is enabled outside tests.
     RATELIMIT_ENABLED = os.environ.get("RATELIMIT_ENABLED", "1") == "1"
     LOGIN_RATE_LIMIT = "5 per minute"

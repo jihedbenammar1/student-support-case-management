@@ -51,6 +51,34 @@
     <p>No evidence has been uploaded for this request.</p>
   {% endif %}
 
+  <h2 id="messages">Messages</h2>
+  <p class="hint">Messages are visible to you and the student.</p>
+  {% if messages %}
+    {% for message in messages %}
+      <article class="message">
+        <p class="hint">{{ message.sender_name }} · {{ message.sender_role }} · {{ message.created_at|support_datetime }}</p>
+        {% if message.text %}
+          <p class="message-body">{{ message.text }}</p>
+        {% else %}
+          <p>This message could not be read.</p>
+        {% endif %}
+      </article>
+    {% endfor %}
+  {% else %}
+    <p>No messages have been sent.</p>
+  {% endif %}
+  {% if message_block_reason %}
+    <p>{{ message_block_reason }}</p>
+  {% else %}
+    <form method="post" action="{{ url_for('officer.add_message', case_ref=case.reference) }}">
+      {{ message_form.hidden_tag() }}
+      <label for="message-body">Send a message</label>
+      {{ message_form.body(id="message-body") }}
+      {% for error in message_form.body.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      <p class="actions">{{ message_form.submit(class="button") }}</p>
+    </form>
+  {% endif %}
+
   <h2>Update status</h2>
   <form method="post" action="{{ url_for('officer.update_status', case_ref=case.reference) }}">
     {{ status_form.hidden_tag() }}

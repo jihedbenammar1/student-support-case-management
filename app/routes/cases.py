@@ -17,11 +17,13 @@ from werkzeug.exceptions import HTTPException
 from app.access import (
     cases_for_current_student,
     get_case_for_current_user,
+    get_case_for_current_user_by_reference,
     get_evidence_for_current_user,
     role_required,
 )
 from app.audit import record_audit
 from app.extensions import db
+from app.message_crypto import encrypt_message, message_view
 from app.files import (
     UploadRejected,
     content_type_for,
@@ -29,10 +31,16 @@ from app.files import (
     remove_upload,
     write_validated_file,
 )
-from app.forms import CaseRequestForm, EvidenceForm
-from app.models import Case, Evidence
+from app.forms import CaseRequestForm, EvidenceForm, MessageForm
+from app.models import Case, Evidence, Message, utcnow
 
 bp = Blueprint("cases", __name__)
+
+_MESSAGE_KEY_ERROR = "Messages cannot be saved until a valid encryption key is configured."
+_UNASSIGNED_MESSAGE = (
+    "A support officer has not been assigned yet, so a message cannot be sent."
+)
+_CLOSED_MESSAGE = "This request is closed, so a message cannot be sent."
 
 
 @bp.route("/cases/new", methods=["GET", "POST"])
@@ -128,6 +136,41 @@ def upload_evidence(case_ref):
     return redirect(url_for("cases.case_detail", case_ref=case.reference))
 
 
+@bp.post("/cases/<case_ref>/messages")
+@role_required("student")
+def add_message(case_ref):
+    case = _student_message_case_or_404(case_ref)
+    reason = _message_block_reason(case)
+    if reason is not None:
+        flash(reason, "error")
+        return _detail_response(case, EvidenceForm(), 400)
+    form = MessageForm()
+    if not form.validate_on_submit():
+        return _detail_response(case, EvidenceForm(), 400, message_form=form)
+    try:
+        ciphertext = encrypt_message(form.body.data)
+    except (RuntimeError, ValueError):
+        flash(_MESSAGE_KEY_ERROR, "error")
+        return _detail_response(case, EvidenceForm(), 400, message_form=form)
+    try:
+        message = Message(
+            case_id=case.id,
+            sender_id=current_user.id,
+            body=ciphertext,
+        )
+        db.session.add(message)
+        case.updated_at = utcnow()
+        db.session.flush()
+        record_audit("message_created", "message", message.id, "")
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        flash("The message could not be sent.", "error")
+        return _detail_response(case, EvidenceForm(), 400, message_form=form)
+    flash("Message sent.", "success")
+    return redirect(url_for("cases.case_detail", case_ref=case.reference, _anchor="messages"))
+
+
 @bp.get("/cases/<case_ref>/evidence/<stored_name>")
 @role_required("student")
 def download_evidence(case_ref, stored_name):
@@ -157,17 +200,43 @@ def _student_case_or_404(case_ref):
     return case
 
 
-def _detail_response(case, form, status=200):
+def _student_message_case_or_404(case_ref):
+    """Authorise a student message by public reference only."""
+    case = get_case_for_current_user_by_reference(case_ref)
+    if case is None:
+        abort(404)
+    return case
+
+
+def _message_block_reason(case):
+    if case.assigned_officer_id is None:
+        return _UNASSIGNED_MESSAGE
+    if case.status == "Closed":
+        return _CLOSED_MESSAGE
+    return None
+
+
+def _detail_response(case, form, status=200, message_form=None):
     items = db.session.scalars(
         select(Evidence)
         .where(Evidence.case_id == case.id)
         .order_by(Evidence.created_at.asc(), Evidence.id.asc())
     ).all()
+    stored_messages = db.session.scalars(
+        select(Message)
+        .where(Message.case_id == case.id)
+        .order_by(Message.created_at.asc(), Message.id.asc())
+    ).all()
+    if message_form is None:
+        message_form = MessageForm()
     body = render_template(
         "cases/detail.html",
         case=case,
         form=form,
         evidence_items=items,
+        messages=[message_view(item) for item in stored_messages],
+        message_form=message_form,
+        message_block_reason=_message_block_reason(case),
         upload_limit_reached=len(items) >= current_app.config["MAX_EVIDENCE_FILES"],
         evidence_limit_label=evidence_limit_label(current_app.config["MAX_EVIDENCE_BYTES"]),
     )

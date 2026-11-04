@@ -134,9 +134,32 @@ Nothing in this log is a test result. A stage is Complete only when its files or
 
 ## Stage 7 — Contact students
 
-- Status: Pending
-- Scope: mandatory officer action “contact students”, planned as in-app messages rather than email.
-- Tests: not written and not run.
+- Status: Complete on 2026-11-03 for encrypted in-app messages between a student and the assigned officer.
+- Implemented:
+  - `POST /cases/<case_ref>/messages` lets the owning student send a message. The address must be the 16-character public reference. A short database id is rejected. The sender is the signed-in student.
+  - `POST /officer/cases/<case_ref>/messages` lets the assigned officer reply. Other officers and unassigned cases receive the generic 404. Students and administrators receive 403.
+  - The thread is shown on the existing student and officer case pages, ordered by `created_at` and then `id`. A message that cannot be decrypted is shown as "This message could not be read."
+  - Message bodies are encrypted with `MESSAGES_FERNET_KEY` before insert. The key is separate from `NOTES_FERNET_KEY`. A missing or invalid key stores nothing. The application still starts and shows the rest of the case.
+  - An unassigned case rejects a student message. A Closed case is read-only for both roles. Sending a message does not change the status. Reopening uses the existing status form.
+  - A successful send updates `Case.updated_at` and writes `message_created` with an empty details field, in the same transaction. The audit row does not contain the message body or ciphertext.
+- Database change: none. Ciphertext is stored in the existing `messages.body` column. The development table had no rows to migrate.
+- Tested security controls:
+  - A student and the assigned officer can exchange messages. The stored body is Fernet ciphertext. The page shows the decrypted text and does not show the token.
+  - Forged sender, case, recipient, officer, status, and timestamp fields are ignored.
+  - Empty, whitespace-only, and 4001-character messages are rejected. A short message and a 4000-character message are accepted.
+  - A missing CSRF token saves nothing. Anonymous requests redirect to `/login`.
+  - Another student, another officer, and an unassigned officer cannot read or send. An administrator receives 403.
+  - A numeric case id is rejected on both message posts. A 16-digit public reference works.
+  - Script markup is escaped and newlines are preserved. Internal notes stay off the student page.
+  - A changed key shows the safe unreadable sentence for the old message and still shows a message saved with the new key. A malformed token does not hide a valid message.
+  - A failed commit leaves the message, audit row, and timestamp unchanged, and the exception text is not shown.
+- Residual risk:
+  - Changing or losing `MESSAGES_FERNET_KEY` makes older messages unreadable. The application does not generate a replacement key.
+  - The existing student case page still accepts a short numeric id, so a student who already knows that id can read their own thread there. The new message post does not accept it.
+  - A double-click before the redirect can still save two messages. Messages cannot be edited or deleted.
+  - Evidence files are still not encrypted, and uploads are still not scanned for malware.
+- Not implemented: email, notifications, attachments, live chat, message editing, and the administrator dashboard.
+- Tests: `.\venv\Scripts\python.exe -m pytest -q` resulted in `113 passed in 49.63s`. No tests failed or were skipped. The tests used temporary SQLite files and temporary upload directories. They did not modify `instance/sscms.db` or the project `uploads` directory. `git diff --check` reported no whitespace errors.
 
 ## Stage 8 — Administrator
 

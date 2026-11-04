@@ -21,12 +21,15 @@ from app.audit import record_audit
 from app.crypto import decrypt_note, encrypt_note
 from app.extensions import db
 from app.files import content_type_for
-from app.forms import CaseStatusForm, StaffNoteForm
-from app.models import Evidence, Note, utcnow
+from app.forms import CaseStatusForm, MessageForm, StaffNoteForm
+from app.message_crypto import encrypt_message, message_view
+from app.models import Evidence, Message, Note, utcnow
 
 bp = Blueprint("officer", __name__)
 
 _NOTE_KEY_ERROR = "Notes cannot be saved until a valid encryption key is configured."
+_MESSAGE_KEY_ERROR = "Messages cannot be saved until a valid encryption key is configured."
+_CLOSED_MESSAGE = "This request is closed, so a message cannot be sent."
 
 
 @bp.get("/officer/cases")
@@ -39,9 +42,7 @@ def case_list():
 @role_required("officer")
 def case_detail(case_ref):
     case = _assigned_case_or_404(case_ref)
-    status_form = CaseStatusForm()
-    status_form.status.data = case.status
-    return _detail_response(case, status_form, StaffNoteForm())
+    return _detail_response(case, _status_form(case), StaffNoteForm())
 
 
 @bp.post("/officer/cases/<case_ref>/status")
@@ -103,6 +104,40 @@ def add_note(case_ref):
     return redirect(url_for("officer.case_detail", case_ref=case.reference))
 
 
+@bp.post("/officer/cases/<case_ref>/messages")
+@role_required("officer")
+def add_message(case_ref):
+    case = _assigned_case_or_404(case_ref)
+    if case.status == "Closed":
+        flash(_CLOSED_MESSAGE, "error")
+        return _detail_response(case, _status_form(case), StaffNoteForm(), 400)
+    form = MessageForm()
+    if not form.validate_on_submit():
+        return _detail_response(case, _status_form(case), StaffNoteForm(), 400, message_form=form)
+    try:
+        ciphertext = encrypt_message(form.body.data)
+    except (RuntimeError, ValueError):
+        flash(_MESSAGE_KEY_ERROR, "error")
+        return _detail_response(case, _status_form(case), StaffNoteForm(), 400, message_form=form)
+    try:
+        message = Message(
+            case_id=case.id,
+            sender_id=current_user.id,
+            body=ciphertext,
+        )
+        db.session.add(message)
+        case.updated_at = utcnow()
+        db.session.flush()
+        record_audit("message_created", "message", message.id, "")
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        flash("The message could not be sent.", "error")
+        return _detail_response(case, _status_form(case), StaffNoteForm(), 400, message_form=form)
+    flash("Message sent.", "success")
+    return redirect(url_for("officer.case_detail", case_ref=case.reference, _anchor="messages"))
+
+
 @bp.get("/officer/cases/<case_ref>/evidence/<stored_name>")
 @role_required("officer")
 def download_evidence(case_ref, stored_name):
@@ -135,7 +170,13 @@ def _assigned_case_or_404(case_ref):
     return case
 
 
-def _detail_response(case, status_form, note_form, status=200):
+def _status_form(case):
+    form = CaseStatusForm()
+    form.status.data = case.status
+    return form
+
+
+def _detail_response(case, status_form, note_form, status=200, message_form=None):
     evidence_items = db.session.scalars(
         select(Evidence)
         .where(Evidence.case_id == case.id)
@@ -146,6 +187,13 @@ def _detail_response(case, status_form, note_form, status=200):
         .where(Note.case_id == case.id)
         .order_by(Note.created_at.asc(), Note.id.asc())
     ).all()
+    stored_messages = db.session.scalars(
+        select(Message)
+        .where(Message.case_id == case.id)
+        .order_by(Message.created_at.asc(), Message.id.asc())
+    ).all()
+    if message_form is None:
+        message_form = MessageForm()
     body = render_template(
         "officer/detail.html",
         case=case,
@@ -153,6 +201,9 @@ def _detail_response(case, status_form, note_form, status=200):
         note_form=note_form,
         evidence_items=evidence_items,
         notes=_readable_notes(notes),
+        messages=[message_view(item) for item in stored_messages],
+        message_form=message_form,
+        message_block_reason=_CLOSED_MESSAGE if case.status == "Closed" else None,
     )
     if status == 200:
         return body
