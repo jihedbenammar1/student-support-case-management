@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Audit log — Admin{% endblock %}
+{% block content %}
+<section class="panel">
+  <p class="eyebrow">Administrator</p>
+  <h1>Audit log</h1>
+  <form class="filters" method="get" action="{{ url_for('admin.audit_log') }}">
+    <label>Action
+      <select name="action">
+        <option value="">All actions</option>
+        {% for item in actions %}
+          <option value="{{ item }}" {% if item == action %}selected{% endif %}>{{ item }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <p class="actions"><button class="button" type="submit">Apply filter</button></p>
+  </form>
+  {% if events %}
+    <div class="table-scroll">
+      <table class="case-table">
+        <thead>
+          <tr>
+            <th>When</th>
+            <th>Action</th>
+            <th>Record type</th>
+            <th>Record ID</th>
+            <th>Actor</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for event in events %}
+            <tr>
+              <td>{{ event.created_at|support_datetime }}</td>
+              <td>{{ event.action }}</td>
+              <td>{{ event.record_type }}</td>
+              <td>{{ event.record_id }}</td>
+              <td>{{ event.actor }}</td>
+              <td>{{ event.details }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>No audit events match this filter.</p>
+  {% endif %}
+  <p class="pager">
+    {% if page > 1 %}
+      <a href="{{ url_for('admin.audit_log', action=action, page=page - 1) }}">Previous</a>
+    {% endif %}
+    <span>Page {{ page }} of {{ page_count }}</span>
+    {% if page < page_count %}
+      <a href="{{ url_for('admin.audit_log', action=action, page=page + 1) }}">Next</a>
+    {% endif %}
+  </p>
+</section>
+{% endblock %}

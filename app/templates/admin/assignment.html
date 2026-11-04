@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Assign {{ case.reference }} — Admin{% endblock %}
+{% block content %}
+<section class="panel">
+  <p class="eyebrow">Administrator</p>
+  <h1>Assign officer</h1>
+  <dl class="facts facts-wide">
+    <dt>Request ID</dt>
+    <dd>{{ case.reference }}</dd>
+    <dt>Category</dt>
+    <dd>{{ case.category }}</dd>
+    <dt>Status</dt>
+    <dd><span class="status status-{{ case.status|lower|replace(' ', '-') }}">{{ case.status }}</span></dd>
+    <dt>Submitted</dt>
+    <dd>{{ case.created_at|support_datetime }}</dd>
+    <dt>Last updated</dt>
+    <dd>{{ case.updated_at|support_datetime }}</dd>
+    <dt>Student ID</dt>
+    <dd>{{ case.student_external_id }}</dd>
+    <dt>Officer ID</dt>
+    <dd>{{ case.officer_label }}</dd>
+  </dl>
+  {% if officers_available %}
+    <form method="post" action="{{ url_for('admin.assignment', case_ref=case.reference) }}">
+      {{ form.hidden_tag() }}
+      <label for="assign-officer">Active officer</label>
+      {{ form.officer_external_id(id="assign-officer") }}
+      {% for error in form.officer_external_id.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      {% for error in form.expected_officer_external_id.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      <p class="actions">{{ form.submit(class="button") }}</p>
+    </form>
+  {% else %}
+    <p>No active officer is available.</p>
+  {% endif %}
+  <h2>Assignment history</h2>
+  {% if history %}
+    <div class="table-scroll">
+      <table class="case-table">
+        <thead>
+          <tr>
+            <th>When</th>
+            <th>Change</th>
+            <th>Actor</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for event in history %}
+            <tr>
+              <td>{{ event.created_at|support_datetime }}</td>
+              <td>{{ event.details }}</td>
+              <td>{{ event.actor }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>No assignment changes have been recorded.</p>
+  {% endif %}
+  <p><a href="{{ url_for('admin.cases') }}">Back to cases</a></p>
+</section>
+{% endblock %}

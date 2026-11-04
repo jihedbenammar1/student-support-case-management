@@ -4,6 +4,51 @@
 <section class="panel">
   <p class="eyebrow">Administrator</p>
   <h1>Admin dashboard</h1>
-  <p>You are signed in as an administrator. Administration tools will be added in a later stage.</p>
+  <dl class="facts facts-wide">
+    <dt>Students</dt>
+    <dd>{{ student_count }}</dd>
+    <dt>Active officers</dt>
+    <dd>{{ active_officer_count }}</dd>
+    <dt>Cases</dt>
+    <dd>{{ case_count }}</dd>
+    <dt>Unassigned</dt>
+    <dd>{{ unassigned_count }}</dd>
+    {% for status in statuses %}
+      <dt>{{ status }}</dt>
+      <dd>{{ status_counts[status] }}</dd>
+    {% endfor %}
+  </dl>
+  <p class="actions">
+    <a class="button" href="{{ url_for('admin.users') }}">Manage users</a>
+    <a class="button" href="{{ url_for('admin.cases') }}">Manage cases</a>
+    <a class="button" href="{{ url_for('admin.audit_log') }}">View audit log</a>
+  </p>
+  <h2>Recently updated</h2>
+  {% if recent %}
+    <div class="table-scroll">
+      <table class="case-table">
+        <thead>
+          <tr>
+            <th>Request ID</th>
+            <th>Category</th>
+            <th>Status</th>
+            <th>Last updated</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for case in recent %}
+            <tr>
+              <td><a href="{{ url_for('admin.assignment', case_ref=case.reference) }}">{{ case.reference }}</a></td>
+              <td>{{ case.category }}</td>
+              <td><span class="status status-{{ case.status|lower|replace(' ', '-') }}">{{ case.status }}</span></td>
+              <td>{{ case.updated_at|support_datetime }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>No support requests have been submitted.</p>
+  {% endif %}
 </section>
 {% endblock %}

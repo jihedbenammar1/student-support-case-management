@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Cases — Admin{% endblock %}
+{% block content %}
+<section class="panel">
+  <p class="eyebrow">Administrator</p>
+  <h1>Cases</h1>
+  <form class="filters" method="get" action="{{ url_for('admin.cases') }}">
+    <label>Status
+      <select name="status">
+        <option value="">All statuses</option>
+        {% for item in statuses %}
+          <option value="{{ item }}" {% if item == status %}selected{% endif %}>{{ item }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Assignment
+      <select name="assignment">
+        <option value="">All cases</option>
+        <option value="assigned" {% if assignment == "assigned" %}selected{% endif %}>Assigned</option>
+        <option value="unassigned" {% if assignment == "unassigned" %}selected{% endif %}>Unassigned</option>
+      </select>
+    </label>
+    <p class="actions"><button class="button" type="submit">Apply filter</button></p>
+  </form>
+  {% if cases %}
+    <div class="table-scroll">
+      <table class="case-table">
+        <thead>
+          <tr>
+            <th>Request ID</th>
+            <th>Category</th>
+            <th>Status</th>
+            <th>Submitted</th>
+            <th>Last updated</th>
+            <th>Student ID</th>
+            <th>Officer ID</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for case in cases %}
+            <tr>
+              <td><a href="{{ url_for('admin.assignment', case_ref=case.reference) }}">{{ case.reference }}</a></td>
+              <td>{{ case.category }}</td>
+              <td><span class="status status-{{ case.status|lower|replace(' ', '-') }}">{{ case.status }}</span></td>
+              <td>{{ case.created_at|support_datetime }}</td>
+              <td>{{ case.updated_at|support_datetime }}</td>
+              <td>{{ case.student_external_id }}</td>
+              <td>{{ case.officer_label }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>No cases match this filter.</p>
+  {% endif %}
+  <p class="pager">
+    {% if page > 1 %}
+      <a href="{{ url_for('admin.cases', status=status, assignment=assignment, page=page - 1) }}">Previous</a>
+    {% endif %}
+    <span>Page {{ page }} of {{ page_count }}</span>
+    {% if page < page_count %}
+      <a href="{{ url_for('admin.cases', status=status, assignment=assignment, page=page + 1) }}">Next</a>
+    {% endif %}
+  </p>
+</section>
+{% endblock %}

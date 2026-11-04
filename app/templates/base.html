@@ -19,6 +19,9 @@
             <a href="{{ url_for('officer.case_list') }}">Cases</a>
           {% elif current_user.role == "admin" %}
             <a href="{{ url_for('dashboards.admin_home') }}">Dashboard</a>
+            <a href="{{ url_for('admin.users') }}">Users</a>
+            <a href="{{ url_for('admin.cases') }}">Cases</a>
+            <a href="{{ url_for('admin.audit_log') }}">Audit Logs</a>
           {% endif %}
           <form method="post" action="{{ url_for('auth.logout') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Users — Admin{% endblock %}
+{% block content %}
+<section class="panel">
+  <p class="eyebrow">Administrator</p>
+  <h1>Users</h1>
+  <form class="filters" method="get" action="{{ url_for('admin.users') }}">
+    <label>Role
+      <select name="role">
+        <option value="">All roles</option>
+        {% for item in roles %}
+          <option value="{{ item }}" {% if item == role %}selected{% endif %}>{{ item }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <p class="actions"><button class="button" type="submit">Apply filter</button></p>
+  </form>
+  {% if accounts %}
+    <div class="table-scroll">
+      <table class="case-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>External ID</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Created</th>
+            <th>Account</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for account in accounts %}
+            <tr>
+              <td>{{ account.name }}</td>
+              <td>{{ account.external_id }}</td>
+              <td>{{ account.email }}</td>
+              <td>{{ account.role }}</td>
+              <td>{% if account.active %}Active{% else %}Inactive{% endif %}</td>
+              <td>{{ account.created_at|support_datetime }}</td>
+              <td>
+                {% if account.status_form %}
+                  <form method="post" action="{{ url_for('admin.officer_active', external_id=account.external_id) }}">
+                    {{ account.status_form.hidden_tag() }}
+                    {{ account.status_form.active() }}
+                    {{ account.status_form.submit(class="button") }}
+                  </form>
+                {% else %}
+                  <span class="hint">No status change</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>No accounts match this filter.</p>
+  {% endif %}
+  <p class="pager">
+    {% if page > 1 %}
+      <a href="{{ url_for('admin.users', role=role, page=page - 1) }}">Previous</a>
+    {% endif %}
+    <span>Page {{ page }} of {{ page_count }}</span>
+    {% if page < page_count %}
+      <a href="{{ url_for('admin.users', role=role, page=page + 1) }}">Next</a>
+    {% endif %}
+  </p>
+
+  <h2>Create an officer</h2>
+  <form method="post" action="{{ url_for('admin.create_officer') }}">
+    {{ create_form.hidden_tag() }}
+    <label for="officer-name">Name</label>
+    {{ create_form.name(id="officer-name") }}
+    {% for error in create_form.name.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    <label for="officer-email">Email</label>
+    {{ create_form.email(id="officer-email") }}
+    {% for error in create_form.email.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    <label for="officer-password">Password</label>
+    {{ create_form.password(id="officer-password") }}
+    {% for error in create_form.password.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    <label for="officer-confirm">Confirm password</label>
+    {{ create_form.confirm_password(id="officer-confirm") }}
+    {% for error in create_form.confirm_password.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    <p class="actions">{{ create_form.submit(class="button") }}</p>
+  </form>
+</section>
+{% endblock %}

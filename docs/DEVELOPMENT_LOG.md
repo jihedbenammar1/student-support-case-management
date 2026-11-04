@@ -163,9 +163,24 @@ Nothing in this log is a test result. A stage is Complete only when its files or
 
 ## Stage 8 — Administrator
 
-- Status: Pending
-- Scope: inferred only. User and role management, case assignment, and audit-log view, unless the remaining Moodle administrator list confirms them.
-- Tests: not written and not run.
+- Status: Complete on 2026-11-04 for the inferred administrator screens. The visible Moodle bullets do not list these screens. The truncated administrator list is still the reason they are inferred.
+- Implemented:
+  - `GET /dashboard/admin` counts students, active officers, cases, unassigned cases, and each of the four statuses with `COUNT` queries. It links the five most recently updated cases by public reference, category, status, and last updated time.
+  - `GET /admin/users` lists name, external id, email, role, active flag, and creation date. The role filter accepts only `student`, `officer`, and `admin`. Pages contain 25 accounts. The page number must be from 1 to 10000.
+  - `POST /admin/officers` creates an officer. The role and active flag are set on the server. The password uses the existing policy and is limited to 128 characters. A successful create writes `officer_created` with an empty details field in the same transaction.
+  - `POST /admin/officers/<external_id>/active` changes only an officer. Students and administrators, including the signed-in administrator, are unchanged. `officer_activated` or `officer_deactivated` is stored with the account change. Assigned cases stay assigned. The user loader already rejects an inactive account on the next request.
+  - `GET /admin/cases` lists safe metadata and can filter by the four statuses and by assigned or unassigned. Pages contain 25 cases.
+  - `GET` and `POST /admin/cases/<case_ref>/assignment` use the 16-character reference. The update runs only when the officer is still active and the displayed assignee is still current: `assigned_officer_id IS NULL` for an unassigned case, or equal to the expected officer for a reassignment. Exactly one changed row is required. A stale form does not overwrite the newer assignment. Choosing the officer who is already the current assignee makes no change and writes no audit row. A same-officer submission that no longer matches the stored assignee asks for a refresh and does not write. A zero-row update says the case or officer may have changed, without a database error. A successful change updates `assigned_officer_id` and `updated_at`, and writes `case_assigned` with details such as `unassigned -> O-abc` or `O-old -> O-new`. The status is not changed. The page shows only that case's assignment history.
+  - `GET /admin/audit` is read-only. It shows timestamp, action, record type, record id, actor external id or System, and details. It hides IP addresses. Actions can be filtered to the known set. Pages contain 25 rows, newest first.
+  - `flask --app run create-admin "Name" email@university.example` creates the first administrator locally. The password is prompted twice and is not an argument. The external id starts with `A-`. There is no web route and no default account. Do not put a real password in the command or in Git.
+- Database change: none.
+- Not shown to administrators: case descriptions, evidence, decrypted notes, decrypted messages, password hashes, encryption keys, and audit IP addresses.
+- `flask assign-case` still assigns only an unassigned case.
+- Residual risk:
+  - SQLite locks one write at a time. If an officer is deactivated after the assignment statement has committed, the case remains assigned to that inactive officer until an administrator reassigns it. The case list shows `(inactive)`.
+  - Two officer-creation requests may both pass the initial duplicate-email check. The unique email constraint prevents a second account with the same email from being committed, and the losing request rolls back.
+  - Changing or losing either Fernet key still makes the matching notes or messages unreadable. Administrators are not given those values.
+- Tests: `.\venv\Scripts\python.exe -m pytest -q` resulted in `142 passed in 58.13s`. No tests failed or were skipped. The tests used temporary SQLite files and temporary upload directories. They did not modify `instance/sscms.db` or the project `uploads` directory. `create-admin` was not run against the development database. `git diff --check` reported no whitespace errors.
 
 ## Stage 9 — Security hardening
 
