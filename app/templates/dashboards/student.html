@@ -1,36 +1,61 @@
 {% extends "base.html" %}
-{% block title %}Student dashboard — Student Support{% endblock %}
+{% block title %}Student dashboard — UniSupport{% endblock %}
 {% block content %}
+<div class="page-head">
+  <div>
+    <h1>Student dashboard</h1>
+    <p>Welcome, {{ current_user.name }}.</p>
+    <p class="page-intro">Student ID {{ current_user.external_id }}. These counts include only your requests.</p>
+  </div>
+  <a class="button" href="{{ url_for('cases.create_case') }}">New request</a>
+</div>
+<section class="stat-grid three" aria-label="Request summary">
+  <article class="card stat"><span class="stat-value">{{ total }}</span><span class="stat-label">Total requests</span></article>
+  <article class="card stat stat-open"><span class="stat-value">{{ open_count }}</span><span class="stat-label">Open requests</span></article>
+  <article class="card stat stat-closed"><span class="stat-value">{{ closed_count }}</span><span class="stat-label">Closed requests</span></article>
+</section>
 <section class="panel">
-  <p class="eyebrow">Student</p>
-  <h1>Student dashboard</h1>
-  <p>Welcome, {{ current_user.name }}.</p>
-  <p class="actions"><a class="button" href="{{ url_for('cases.create_case') }}">Submit a request</a></p>
-  {% if cases %}
-    <p>You have {{ cases|length }} support request{% if cases|length != 1 %}s{% endif %}.</p>
-    <table class="case-table">
-      <thead>
-        <tr>
-          <th>Request ID</th>
-          <th>Category</th>
-          <th>Submitted</th>
-          <th>Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for case in cases %}
+  <div class="page-head">
+    <h2>Recent requests</h2>
+    {% if total %}<a href="{{ url_for('cases.case_list') }}">View all</a>{% endif %}
+  </div>
+  {% if total %}
+    <p>You have {{ total }} support request{% if total != 1 %}s{% endif %}.</p>
+    <div class="table-scroll">
+      <table class="case-table responsive-cases">
+        <thead>
           <tr>
-            <td><a href="{{ url_for('cases.case_detail', case_ref=case.reference) }}">{{ case.reference }}</a></td>
-            <td>{{ case.category }}</td>
-            <td>{{ case.created_at|support_datetime }}</td>
-            <td><span class="status status-{{ case.status|lower|replace(' ', '-') }}">{{ case.status }}</span></td>
+            <th>Request</th>
+            <th>Category</th>
+            <th>Status</th>
+            <th>Submitted</th>
+            <th>Action</th>
           </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    <p><a href="{{ url_for('cases.case_list') }}">View all requests</a></p>
+        </thead>
+        <tbody>
+          {% for case in recent %}
+            {% set open_url = url_for('cases.case_detail', case_ref=case.reference) %}
+            <tr>
+              <td data-label="Request">
+                <div class="request-label">
+                  <a class="request-title" href="{{ open_url }}">{{ case.category }} support request</a>
+                  <span class="request-ref">{{ case.reference }}</span>
+                </div>
+              </td>
+              <td data-label="Category">{{ case.category }}</td>
+              <td data-label="Status"><span class="status status-{{ case.status|lower|replace(' ', '-') }}">{{ case.status }}</span></td>
+              <td data-label="Submitted">{{ case.created_at|support_datetime }}</td>
+              <td data-label="Action"><a class="button button-small" href="{{ open_url }}">Open case</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   {% else %}
-    <p>You have not submitted a support request yet.</p>
+    <div class="empty-state">
+      <p>You have not submitted a support request yet.</p>
+      <p class="actions"><a class="button" href="{{ url_for('cases.create_case') }}">New request</a></p>
+    </div>
   {% endif %}
 </section>
 {% endblock %}

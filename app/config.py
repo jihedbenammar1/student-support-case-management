@@ -20,8 +20,15 @@ class Config:
     # An environment value must not lower the request limit back to exactly 5 MiB.
     MAX_EVIDENCE_BYTES = 5 * 1024 * 1024
     MAX_UPLOAD_OVERHEAD_BYTES = 64 * 1024
+    # Default request cap: one evidence file plus multipart overhead.
+    # The standalone evidence route keeps this limit.
     MAX_CONTENT_LENGTH = MAX_EVIDENCE_BYTES + MAX_UPLOAD_OVERHEAD_BYTES
     MAX_EVIDENCE_FILES = 5
+    # Case creation may include up to five files. Only that POST uses this cap.
+    MAX_CASE_SUBMISSION_BYTES = (
+        MAX_EVIDENCE_FILES * MAX_EVIDENCE_BYTES
+        + MAX_EVIDENCE_FILES * MAX_UPLOAD_OVERHEAD_BYTES
+    )
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     # Leave this off for local HTTP. Set SESSION_COOKIE_SECURE=1 only behind HTTPS.

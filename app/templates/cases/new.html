@@ -1,20 +1,44 @@
 {% extends "base.html" %}
-{% block title %}Submit a request — Student Support{% endblock %}
+{% block title %}New request — UniSupport{% endblock %}
 {% block content %}
-<section class="panel narrow">
-  <p class="eyebrow">Student</p>
-  <h1>Submit a support request</h1>
-  <p class="hint">Your name, student ID, and course come from your account. The request starts as New.</p>
-  <form method="post">
-    {{ form.hidden_tag() }}
-    <label for="category">Category</label>
-    {{ form.category(id="category") }}
-    {% for error in form.category.errors %}<p class="error">{{ error }}</p>{% endfor %}
-    <label for="description">Description</label>
-    {{ form.description(id="description") }}
-    <p class="hint">At least 10 characters. Do not include another person's private information.</p>
-    {% for error in form.description.errors %}<p class="error">{{ error }}</p>{% endfor %}
-    <p class="actions">{{ form.submit(class="button") }}</p>
-  </form>
-</section>
+<div class="workspace">
+  <div class="page-head">
+    <div>
+      <h1>New request</h1>
+      <p class="page-intro">Tell us what you need help with and add any supporting documents.</p>
+    </div>
+  </div>
+  <section class="panel">
+    <form method="post" enctype="multipart/form-data">
+      {{ form.hidden_tag() }}
+      <label for="category">Category <span class="req"><span aria-hidden="true">*</span><span class="visually-hidden"> required</span></span></label>
+      {{ form.category(id="category") }}
+      {% for error in form.category.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      <div class="label-row">
+        <label for="description">Description <span class="req"><span aria-hidden="true">*</span><span class="visually-hidden"> required</span></span></label>
+        <span class="counter" data-char-output></span>
+      </div>
+      {{ form.description(id="description", maxlength=4000, data_char_count="4000", placeholder="Describe the request. Include the course or module if it is relevant.") }}
+      <p class="hint">At least 10 characters. Do not include another person's private information.</p>
+      {% for error in form.description.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      <p class="field-legend">Supporting documents <span class="optional">Optional</span></p>
+      <div class="dropzone" data-dropzone>
+        <svg class="upload-icon" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#E8F0FF"/><path fill="#155EEF" d="M22.2 32.5V20.2l-3.2 3.2a1.6 1.6 0 0 1-2.3-2.3l6.1-6.1a1.6 1.6 0 0 1 2.3 0l6.1 6.1a1.6 1.6 0 0 1-2.3 2.3l-3.2-3.2v12.3a1.6 1.6 0 0 1-3.2 0z"/></svg>
+        <p class="dropzone-title">Drag &amp; drop files here</p>
+        <p class="hint">PDF, JPEG, or PNG · Up to {{ max_evidence_files }} files · {{ evidence_limit_label }} each</p>
+        <label class="button button-quiet browse-button" for="evidence">Browse files</label>
+        <input id="evidence" class="dropzone-input" type="file" name="evidence" accept=".pdf,.jpg,.jpeg,.png" multiple data-evidence-input data-max-files="{{ max_evidence_files }}" data-max-bytes="{{ max_evidence_bytes }}">
+      </div>
+      <p class="hint" data-evidence-summary aria-live="polite"></p>
+      <ul class="file-list" data-evidence-list hidden></ul>
+      <p class="form-actions">
+        <a class="button button-quiet" href="{{ url_for('cases.case_list') }}">Cancel</a>
+        {{ form.submit(class="button") }}
+      </p>
+    </form>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='evidence.js') }}" defer></script>
 {% endblock %}

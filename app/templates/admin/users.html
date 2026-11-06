@@ -1,9 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Users — Admin{% endblock %}
+{% block title %}Users — UniSupport{% endblock %}
 {% block content %}
+<div class="page-head">
+  <div>
+    <h1>Users</h1>
+    <p class="page-intro">Review accounts and create or enable support officers. Students and administrators are not deactivated here.</p>
+  </div>
+</div>
 <section class="panel">
-  <p class="eyebrow">Administrator</p>
-  <h1>Users</h1>
   <form class="filters" method="get" action="{{ url_for('admin.users') }}">
     <label>Role
       <select name="role">
@@ -17,7 +21,7 @@
   </form>
   {% if accounts %}
     <div class="table-scroll">
-      <table class="case-table">
+      <table class="case-table responsive-cases">
         <thead>
           <tr>
             <th>Name</th>
@@ -32,13 +36,13 @@
         <tbody>
           {% for account in accounts %}
             <tr>
-              <td>{{ account.name }}</td>
-              <td>{{ account.external_id }}</td>
-              <td>{{ account.email }}</td>
-              <td>{{ account.role }}</td>
-              <td>{% if account.active %}Active{% else %}Inactive{% endif %}</td>
-              <td>{{ account.created_at|support_datetime }}</td>
-              <td>
+              <td data-label="Name">{{ account.name }}</td>
+              <td data-label="External ID">{{ account.external_id }}</td>
+              <td data-label="Email">{{ account.email }}</td>
+              <td data-label="Role">{{ account.role }}</td>
+              <td data-label="Status"><span class="status {% if account.active %}badge-active{% else %}badge-inactive{% endif %}">{% if account.active %}Active{% else %}Inactive{% endif %}</span></td>
+              <td data-label="Created">{{ account.created_at|support_datetime }}</td>
+              <td data-label="Account">
                 {% if account.status_form %}
                   <form method="post" action="{{ url_for('admin.officer_active', external_id=account.external_id) }}">
                     {{ account.status_form.hidden_tag() }}
@@ -66,22 +70,33 @@
       <a href="{{ url_for('admin.users', role=role, page=page + 1) }}">Next</a>
     {% endif %}
   </p>
-
+</section>
+<section class="panel">
   <h2>Create an officer</h2>
   <form method="post" action="{{ url_for('admin.create_officer') }}">
     {{ create_form.hidden_tag() }}
-    <label for="officer-name">Name</label>
-    {{ create_form.name(id="officer-name") }}
-    {% for error in create_form.name.errors %}<p class="error">{{ error }}</p>{% endfor %}
-    <label for="officer-email">Email</label>
-    {{ create_form.email(id="officer-email") }}
-    {% for error in create_form.email.errors %}<p class="error">{{ error }}</p>{% endfor %}
-    <label for="officer-password">Password</label>
-    {{ create_form.password(id="officer-password") }}
-    {% for error in create_form.password.errors %}<p class="error">{{ error }}</p>{% endfor %}
-    <label for="officer-confirm">Confirm password</label>
-    {{ create_form.confirm_password(id="officer-confirm") }}
-    {% for error in create_form.confirm_password.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    <div class="form-grid">
+      <div>
+        <label for="officer-name">Name</label>
+        {{ create_form.name(id="officer-name") }}
+        {% for error in create_form.name.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+      <div>
+        <label for="officer-email">Email</label>
+        {{ create_form.email(id="officer-email") }}
+        {% for error in create_form.email.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+      <div>
+        <label for="officer-password">Password</label>
+        {{ create_form.password(id="officer-password", autocomplete="new-password") }}
+        {% for error in create_form.password.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+      <div>
+        <label for="officer-confirm">Confirm password</label>
+        {{ create_form.confirm_password(id="officer-confirm", autocomplete="new-password") }}
+        {% for error in create_form.confirm_password.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+    </div>
     <p class="actions">{{ create_form.submit(class="button") }}</p>
   </form>
 </section>

@@ -316,8 +316,28 @@ def test_empty_dashboard_and_list(client, app):
     listing = client.get("/cases")
     assert b"You have not submitted a support request yet." in dashboard.data
     assert b"You have not submitted a support request yet." in listing.data
-    assert b"Submit a request" in dashboard.data
+    assert b"New request" in dashboard.data
     assert b"Welcome, Ada Student." in dashboard.data
+    assert b"Open case" not in listing.data
+
+
+def test_request_list_uses_a_readable_label_and_open_action(client, app):
+    init_db(app)
+    _student(client, "ada@uni.ac.uk", "Ada Student")
+    reference = _path(_submit(client)).rsplit("/", 1)[-1]
+    listing = client.get("/cases")
+    detail = client.get(f"/cases/{reference}")
+    form = client.get("/cases/new")
+    assert listing.status_code == detail.status_code == form.status_code == 200
+    assert b"Academic support request" in listing.data
+    assert b"Academic support request" in detail.data
+    assert reference.encode() in listing.data
+    assert f'href="/cases/{reference}"'.encode() in listing.data
+    assert b"Open case" in listing.data
+    assert b"Drag &amp; drop files here" in form.data or b"Drag & drop files here" in form.data
+    assert b"Browse files" in form.data
+    assert b"multipart/form-data" in form.data
+    assert b"Internal notes" not in detail.data
 
 
 def test_staff_notes_are_not_rendered(client, app):

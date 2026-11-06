@@ -11,7 +11,6 @@ from flask import (
 )
 from flask_login import current_user
 from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
 from werkzeug.exceptions import HTTPException
 
 from app.access import (
@@ -48,25 +47,70 @@ _CLOSED_MESSAGE = "This request is closed, so a message cannot be sent."
 def create_case():
     form = CaseRequestForm()
     if form.validate_on_submit():
-        case = Case(
-            student_id=current_user.id,
-            category=form.category.data,
-            description=form.description.data,
-            status="New",
-        )
-        db.session.add(case)
+        files = _selected_evidence_files()
+        file_limit = current_app.config["MAX_EVIDENCE_FILES"]
+        if len(files) > file_limit:
+            flash("Attach at most five files.", "error")
+            return _new_case_form(form), 400
+        upload_dir = current_app.config["UPLOAD_FOLDER"]
+        stored = []
+        saved = False
         try:
+            running_total = 0
+            max_bytes = current_app.config["MAX_EVIDENCE_BYTES"]
+            for item in files:
+                stored_name, display_name, size, extension = write_validated_file(
+                    item.stream,
+                    item.filename,
+                    upload_dir,
+                    max_bytes,
+                )
+                stored.append((stored_name, display_name, size, extension))
+                running_total += size
+                if running_total > file_limit * max_bytes:
+                    raise UploadRejected("The files are larger than the allowed total.")
+            case = Case(
+                student_id=current_user.id,
+                category=form.category.data,
+                description=form.description.data,
+                status="New",
+            )
+            db.session.add(case)
             db.session.flush()
             record_audit("case_created", "case", case.reference, case.category)
+            for stored_name, display_name, size, extension in stored:
+                evidence = Evidence(
+                    case_id=case.id,
+                    stored_name=stored_name,
+                    original_name=display_name,
+                    size_bytes=size,
+                    uploaded_by_id=current_user.id,
+                )
+                db.session.add(evidence)
+                db.session.flush()
+                record_audit(
+                    "evidence_uploaded", "evidence", evidence.id, f"{extension} {size}"
+                )
             db.session.commit()
-        except IntegrityError:
+            saved = True
+        except UploadRejected as exc:
+            db.session.rollback()
+            flash(str(exc), "error")
+            return _new_case_form(form), 400
+        except HTTPException:
+            db.session.rollback()
+            raise
+        except Exception:
             db.session.rollback()
             flash("Could not submit the request. Try again.", "error")
-            return render_template("cases/new.html", form=form), 400
+            return _new_case_form(form), 400
+        finally:
+            if not saved:
+                _discard_stored_files(upload_dir, stored)
         flash("Support request submitted.", "success")
         return redirect(url_for("cases.case_detail", case_ref=case.reference))
     status = 400 if request.method == "POST" else 200
-    return render_template("cases/new.html", form=form), status
+    return _new_case_form(form), status
 
 
 @bp.get("/cases")
@@ -191,6 +235,29 @@ def download_evidence(case_ref, stored_name):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Cache-Control"] = "private, no-store"
     return response
+
+
+def _new_case_form(form):
+    return render_template(
+        "cases/new.html",
+        form=form,
+        max_evidence_files=current_app.config["MAX_EVIDENCE_FILES"],
+        max_evidence_bytes=current_app.config["MAX_EVIDENCE_BYTES"],
+        evidence_limit_label=evidence_limit_label(current_app.config["MAX_EVIDENCE_BYTES"]),
+    )
+
+
+def _selected_evidence_files():
+    selected = []
+    for item in request.files.getlist("evidence"):
+        if item is not None and getattr(item, "filename", ""):
+            selected.append(item)
+    return selected
+
+
+def _discard_stored_files(upload_dir, stored):
+    for item in stored:
+        _discard_stored_file(upload_dir, item[0])
 
 
 def _student_case_or_404(case_ref):

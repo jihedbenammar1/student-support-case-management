@@ -28,6 +28,13 @@ INACTIVE_OFFICER = "O-" + "c" * 16
 STUDENT_ID = "S-" + "d" * 16
 ADMIN_ID = "A-" + "e" * 16
 
+
+def _users_table(page):
+    start = page.find(b"<table")
+    end = page.find(b"</table>")
+    assert start != -1 and end != -1
+    return page[start:end]
+
 GET_ROUTES = (
     "/dashboard/admin",
     "/admin/users",
@@ -299,11 +306,12 @@ def test_user_list_filters_pagination_and_hides_secrets(admin_app, admin_client)
     second = admin_client.get("/admin/users?page=2")
     assert second.status_code == 200
     assert b"Paged Student 0" in second.data
-    assert b"Ada Admin" not in second.data
+    assert b"Ada Admin" not in _users_table(second.data)
     officers = admin_client.get("/admin/users?role=officer")
     assert b"Officer A" in officers.data
-    assert b"Ada Student" not in officers.data
-    assert b"Ada Admin" not in officers.data
+    officer_rows = _users_table(officers.data)
+    assert b"Ada Student" not in officer_rows
+    assert b"Ada Admin" not in officer_rows
     assert admin_client.get("/admin/users?role=no-such-role").status_code == 400
     assert admin_client.get("/admin/users?page=0").status_code == 400
     assert admin_client.get("/admin/users?page=nope").status_code == 400

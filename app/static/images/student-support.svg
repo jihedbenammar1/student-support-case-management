@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 460" role="img" aria-labelledby="studentSupportTitle">
+  <title id="studentSupportTitle">Illustration of a laptop, graduation cap, and books</title>
+  <path d="M90 250C60 150 150 60 270 70C390 80 520 40 550 150C580 260 500 400 360 410C220 420 120 360 90 250Z" fill="#E6EEFF"/>
+  <circle cx="500" cy="90" r="10" fill="#C9D9FF"/>
+  <circle cx="90" cy="120" r="7" fill="#C9D9FF"/>
+  <circle cx="540" cy="330" r="6" fill="#C9D9FF"/>
+  <path d="M130 360h340l30 26H100z" fill="#C7D2E8"/>
+  <rect x="120" y="354" width="360" height="12" rx="6" fill="#9FB0D0"/>
+  <rect x="150" y="170" width="300" height="190" rx="12" fill="#2B3A67"/>
+  <rect x="162" y="182" width="276" height="166" rx="6" fill="#F7FAFF"/>
+  <rect x="182" y="208" width="26" height="26" rx="6" fill="#DCE8FF"/>
+  <path d="M188 221l6 6 10-12" stroke="#155EEF" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="222" y="214" width="150" height="8" rx="4" fill="#B8C7E6"/>
+  <rect x="222" y="226" width="100" height="7" rx="3.5" fill="#DCE5F5"/>
+  <rect x="182" y="256" width="26" height="26" rx="6" fill="#DCE8FF"/>
+  <path d="M188 269l6 6 10-12" stroke="#155EEF" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="222" y="262" width="170" height="8" rx="4" fill="#B8C7E6"/>
+  <rect x="222" y="274" width="120" height="7" rx="3.5" fill="#DCE5F5"/>
+  <rect x="182" y="304" width="26" height="26" rx="6" fill="#DCE8FF"/>
+  <rect x="222" y="310" width="130" height="8" rx="4" fill="#B8C7E6"/>
+  <rect x="222" y="322" width="90" height="7" rx="3.5" fill="#DCE5F5"/>
+  <path d="M300 60L440 112L300 164L160 112Z" fill="#1E2F5C"/>
+  <path d="M225 140v38c0 14 36 26 75 26s75-12 75-26v-38l-75 28z" fill="#2B3F7A"/>
+  <path d="M440 112v58" stroke="#F4B73F" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="440" cy="176" r="8" fill="#F4B73F"/>
+  <path d="M434 180l-4 22M446 180l4 22" stroke="#F4B73F" stroke-width="4" stroke-linecap="round"/>
+  <path d="M82 372h52l-8 42H90z" fill="#E08A5A"/>
+  <rect x="78" y="362" width="60" height="14" rx="5" fill="#EE9D70"/>
+  <path d="M108 362C100 330 70 316 56 322C64 346 84 360 108 362Z" fill="#3E9B6B"/>
+  <path d="M108 362C108 320 130 292 156 288C160 320 138 350 108 362Z" fill="#56B582"/>
+  <path d="M108 362C96 336 96 304 110 280C128 304 124 340 108 362Z" fill="#2F855A"/>
+  <rect x="470" y="388" width="90" height="16" rx="3" fill="#155EEF"/>
+  <rect x="478" y="372" width="76" height="16" rx="3" fill="#F4B73F"/>
+  <rect x="484" y="356" width="64" height="16" rx="3" fill="#2B3F7A"/>
+</svg>

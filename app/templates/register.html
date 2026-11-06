@@ -1,30 +1,44 @@
 {% extends "base.html" %}
-{% block title %}Register — Student Support{% endblock %}
+{% block title %}Create a student account — UniSupport{% endblock %}
 {% block content %}
-<section class="panel narrow">
-  <p class="eyebrow">Student account</p>
+<section class="auth-card register-wrap">
   <h1>Create a student account</h1>
-  <p class="hint">Registration creates a student account. Staff accounts are not created here.</p>
+  <p class="hint">Registration creates a student account. A student ID is generated for you. Staff accounts are not created here.</p>
   <form method="post" action="{{ url_for('auth.register') }}">
     {{ form.hidden_tag() }}
-    <label for="name">Name</label>
-    {{ form.name(id="name", autocomplete="name") }}
-    {% for error in form.name.errors %}<p class="error">{{ error }}</p>{% endfor %}
-    <label for="email">Email</label>
-    {{ form.email(id="email", autocomplete="email") }}
-    {% for error in form.email.errors %}<p class="error">{{ error }}</p>{% endfor %}
-    <label for="course">Course</label>
-    {{ form.course(id="course") }}
-    {% for error in form.course.errors %}<p class="error">{{ error }}</p>{% endfor %}
-    <label for="password">Password</label>
-    {{ form.password(id="password", autocomplete="new-password") }}
-    <p class="hint">At least 12 characters, with an uppercase letter, a lowercase letter, a digit, and a special character.</p>
-    {% for error in form.password.errors %}<p class="error">{{ error }}</p>{% endfor %}
-    <label for="confirm_password">Confirm password</label>
-    {{ form.confirm_password(id="confirm_password", autocomplete="new-password") }}
-    {% for error in form.confirm_password.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    <div class="form-grid">
+      <div>
+        <label for="name">Full name</label>
+        {{ form.name(id="name", autocomplete="name") }}
+        {% for error in form.name.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+      <div>
+        <label for="course">Course</label>
+        {{ form.course(id="course", autocomplete="organization") }}
+        {% for error in form.course.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="full">
+        <label for="email">Email</label>
+        {{ form.email(id="email", autocomplete="email") }}
+        {% for error in form.email.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+      <div>
+        <label for="password">Password</label>
+        {{ form.password(id="password", autocomplete="new-password") }}
+        {% for error in form.password.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+      <div>
+        <label for="confirm_password">Confirm password</label>
+        {{ form.confirm_password(id="confirm_password", autocomplete="new-password") }}
+        {% for error in form.confirm_password.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+    </div>
+    <ul class="rules">
+      <li>At least 12 characters and at most 128.</li>
+      <li>One uppercase letter, one lowercase letter, one digit, and one special character.</li>
+    </ul>
     <p class="actions">{{ form.submit(class="button") }}</p>
   </form>
-  <p class="hint">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a>.</p>
+  <p class="hint">Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a>.</p>
 </section>
 {% endblock %}

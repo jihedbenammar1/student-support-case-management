@@ -3,48 +3,88 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Student Support{% endblock %}</title>
+  <title>{% block title %}UniSupport{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
-  <header class="site-header">
-    <div class="wrap header-row">
-      <a class="brand" href="{{ url_for('main.home') }}">Student Support</a>
-      <nav class="nav">
-        {% if current_user.is_authenticated %}
-          {% if current_user.role == "student" %}
-            <a href="{{ url_for('dashboards.student_home') }}">Dashboard</a>
-          {% elif current_user.role == "officer" %}
-            <a href="{{ url_for('dashboards.officer_home') }}">Dashboard</a>
-            <a href="{{ url_for('officer.case_list') }}">Cases</a>
-          {% elif current_user.role == "admin" %}
-            <a href="{{ url_for('dashboards.admin_home') }}">Dashboard</a>
-            <a href="{{ url_for('admin.users') }}">Users</a>
-            <a href="{{ url_for('admin.cases') }}">Cases</a>
-            <a href="{{ url_for('admin.audit_log') }}">Audit Logs</a>
+<body class="{% block body_class %}{% if current_user.is_authenticated %}app-body{% else %}guest-body{% endif %}{% endblock %}">
+  <a class="skip-link" href="#content">Skip to content</a>
+  {% if current_user.is_authenticated %}
+    {% if current_user.role == "student" %}
+      {% set home_url = url_for('dashboards.student_home') %}
+    {% elif current_user.role == "officer" %}
+      {% set home_url = url_for('dashboards.officer_home') %}
+    {% elif current_user.role == "admin" %}
+      {% set home_url = url_for('dashboards.admin_home') %}
+    {% else %}
+      {% set home_url = url_for('main.home') %}
+    {% endif %}
+    <div class="shell">
+      <aside class="sidebar" id="sidebar" data-sidebar>
+        <a class="brand" href="{{ home_url }}"><span class="brand-mark" aria-hidden="true">U</span> UniSupport</a>
+        <p class="role-label">
+          {% if current_user.role == "student" %}Student
+          {% elif current_user.role == "officer" %}Support officer
+          {% elif current_user.role == "admin" %}Administrator
           {% endif %}
-          <form method="post" action="{{ url_for('auth.logout') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="button button-quiet">Sign out</button>
-          </form>
-        {% else %}
+        </p>
+        <nav class="side-nav" aria-label="Main">
+          {% if current_user.role == "student" %}
+            <a href="{{ url_for('dashboards.student_home') }}" {% if request.endpoint == 'dashboards.student_home' %}aria-current="page"{% endif %}><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>Dashboard</a>
+            <a href="{{ url_for('cases.case_list') }}" {% if request.endpoint in ['cases.case_list', 'cases.case_detail'] %}aria-current="page"{% endif %}><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 3h8l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm7 1.5V9h4.5"/></svg>My requests</a>
+            <a href="{{ url_for('cases.create_case') }}" {% if request.endpoint == 'cases.create_case' %}aria-current="page"{% endif %}><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>New request</a>
+          {% elif current_user.role == "officer" %}
+            <a href="{{ url_for('dashboards.officer_home') }}" {% if request.endpoint == 'dashboards.officer_home' %}aria-current="page"{% endif %}><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>Dashboard</a>
+            <a href="{{ url_for('officer.case_list') }}" {% if request.endpoint and request.endpoint.startswith('officer.') %}aria-current="page"{% endif %}><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z"/></svg>Assigned cases</a>
+          {% elif current_user.role == "admin" %}
+            <a href="{{ url_for('dashboards.admin_home') }}" {% if request.endpoint == 'dashboards.admin_home' %}aria-current="page"{% endif %}><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>Dashboard</a>
+            <a href="{{ url_for('admin.users') }}" {% if request.endpoint == 'admin.users' %}aria-current="page"{% endif %}><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm7 0a2.5 2.5 0 1 0-2.5-2.5A2.5 2.5 0 0 0 16 11zM3 19a6 6 0 0 1 12 0v1H3zm12.2 1v-1a7.4 7.4 0 0 0-1.2-4 5 5 0 0 1 7 4v1z"/></svg>Users</a>
+            <a href="{{ url_for('admin.cases') }}" {% if request.endpoint in ['admin.cases', 'admin.assignment'] %}aria-current="page"{% endif %}><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 3h8l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/></svg>Cases</a>
+            <a href="{{ url_for('admin.audit_log') }}" {% if request.endpoint == 'admin.audit_log' %}aria-current="page"{% endif %}><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm2 8h8v2H8zm0 4h6v2H8z"/></svg>Audit log</a>
+          {% endif %}
+        </nav>
+      </aside>
+      <div class="shell-main">
+        <header class="topbar">
+          <button class="nav-toggle" type="button" data-nav-toggle aria-controls="sidebar" aria-expanded="false">Menu</button>
+          <p class="topbar-title">{% block top_title %}{% endblock %}</p>
+          <div class="identity">
+            <span class="avatar" aria-hidden="true">{{ current_user.name[:1] }}</span>
+            <span class="identity-copy">
+              <span class="identity-name">{{ current_user.name }}</span>
+              <span class="identity-role">
+                {% if current_user.role == "student" %}Student
+                {% elif current_user.role == "officer" %}Support officer
+                {% elif current_user.role == "admin" %}Administrator
+                {% endif %}
+              </span>
+            </span>
+            <form method="post" action="{{ url_for('auth.logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="button button-quiet">Sign out</button>
+            </form>
+          </div>
+        </header>
+  {% else %}
+    <header class="guest-header">
+      <div class="guest-header-inner">
+        <a class="brand" href="{{ url_for('main.home') }}"><span class="brand-mark" aria-hidden="true">U</span> UniSupport</a>
+        <nav class="guest-nav" aria-label="Account">
           <a href="{{ url_for('auth.login') }}">Sign in</a>
-          <a href="{{ url_for('auth.register') }}">Register</a>
-        {% endif %}
-      </nav>
-    </div>
-  </header>
-  <main class="wrap">
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        <ul class="flashes">
-          {% for category, message in messages %}
-            <li class="flash flash-{{ category }}">{{ message }}</li>
-          {% endfor %}
-        </ul>
-      {% endif %}
-    {% endwith %}
+          <a class="button" href="{{ url_for('auth.register') }}">Create account</a>
+        </nav>
+      </div>
+    </header>
+  {% endif %}
+  <main id="content" class="content{% if not current_user.is_authenticated %} guest-content{% endif %}">
+    {% include "partials/flashes.html" %}
     {% block content %}{% endblock %}
   </main>
+  {% if current_user.is_authenticated %}
+      </div>
+    </div>
+  {% endif %}
+  <script src="{{ url_for('static', filename='nav.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='flashes.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

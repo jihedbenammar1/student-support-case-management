@@ -168,6 +168,8 @@ def test_login_rejects_wrong_password_unknown_email_and_inactive_account(client,
 
     assert wrong.status_code == unknown.status_code == inactive.status_code == 401
     assert b"Incorrect email or password." in wrong.data
+    assert b'class="flash flash-error"' in wrong.data
+    assert b'role="alert"' in wrong.data
     assert b"Incorrect email or password." in unknown.data
     assert b"Incorrect email or password." in inactive.data
     assert b"Wrong-password-1!" not in wrong.data
@@ -193,6 +195,9 @@ def test_logout_requires_authentication_and_post(client, app):
     assert logged_out.headers["Location"].endswith("/")
     home = client.get("/")
     assert b"You have signed out." in home.data
+    assert b'class="flash flash-success"' in home.data
+    assert b'role="status"' in home.data
+    assert b"flashes.js" in home.data
     dashboard = client.get("/dashboard/student")
     assert dashboard.status_code == 302
     assert "/login" in dashboard.headers["Location"]

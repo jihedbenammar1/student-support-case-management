@@ -1,41 +1,57 @@
 {% extends "base.html" %}
-{% block title %}Officer dashboard — Student Support{% endblock %}
+{% block title %}Officer dashboard — UniSupport{% endblock %}
 {% block content %}
-<section class="panel">
-  <p class="eyebrow">Support officer</p>
-  <h1>Officer dashboard</h1>
-  <p>You are signed in as a support officer.</p>
-  <dl class="facts">
-    <dt>Assigned</dt>
-    <dd>{{ total }}</dd>
-    {% for status in statuses %}
+<div class="page-head">
+  <div>
+    <h1>Officer dashboard</h1>
+    <p class="page-intro">Signed in as {{ current_user.name }}. Counts include only cases assigned to you.</p>
+  </div>
+  <a class="button" href="{{ url_for('officer.case_list') }}">View assigned cases</a>
+</div>
+<dl class="stat-grid">
+  <div class="card stat"><dt>Assigned</dt><dd>{{ total }}</dd></div>
+  {% for status in statuses %}
+    <div class="card stat {% if status == 'Closed' %}stat-closed{% elif status == 'In Progress' %}stat-progress{% elif status == 'Awaiting Student' %}stat-open{% endif %}">
       <dt>{{ status }}</dt>
       <dd>{{ counts[status] }}</dd>
-    {% endfor %}
-  </dl>
-  <p class="actions"><a class="button" href="{{ url_for('officer.case_list') }}">View assigned cases</a></p>
-  <h2>Recently updated</h2>
+    </div>
+  {% endfor %}
+</dl>
+<section class="panel">
+  <h2>Assigned cases</h2>
   {% if recent %}
-    <table class="case-table">
-      <thead>
-        <tr>
-          <th>Request ID</th>
-          <th>Category</th>
-          <th>Status</th>
-          <th>Last updated</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for case in recent %}
+    <div class="table-scroll">
+      <table class="case-table responsive-cases">
+        <thead>
           <tr>
-            <td><a href="{{ url_for('officer.case_detail', case_ref=case.reference) }}">{{ case.reference }}</a></td>
-            <td>{{ case.category }}</td>
-            <td><span class="status status-{{ case.status|lower|replace(' ', '-') }}">{{ case.status }}</span></td>
-            <td>{{ case.updated_at|support_datetime }}</td>
+            <th>Request</th>
+            <th>Student</th>
+            <th>Category</th>
+            <th>Status</th>
+            <th>Updated</th>
+            <th>Action</th>
           </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {% for case in recent %}
+            {% set open_url = url_for('officer.case_detail', case_ref=case.reference) %}
+            <tr>
+              <td data-label="Request">
+                <div class="request-label">
+                  <a class="request-title" href="{{ open_url }}">{{ case.category }} support request</a>
+                  <span class="request-ref">{{ case.reference }}</span>
+                </div>
+              </td>
+              <td data-label="Student">{{ case.student.name }}</td>
+              <td data-label="Category">{{ case.category }}</td>
+              <td data-label="Status"><span class="status status-{{ case.status|lower|replace(' ', '-') }}">{{ case.status }}</span></td>
+              <td data-label="Updated">{{ case.updated_at|support_datetime }}</td>
+              <td data-label="Action"><a class="button button-small" href="{{ open_url }}">Open case</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   {% else %}
     <p>No cases are assigned to you.</p>
   {% endif %}

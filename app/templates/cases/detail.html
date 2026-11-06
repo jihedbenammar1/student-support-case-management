@@ -1,96 +1,97 @@
 {% extends "base.html" %}
-{% block title %}Request {{ case.reference }} — Student Support{% endblock %}
+{% block title %}{{ case.category }} support request — UniSupport{% endblock %}
 {% block content %}
-<section class="panel">
-  <p class="eyebrow">Student</p>
-  <h1>Support request</h1>
-  <dl class="facts">
-    <dt>Request ID</dt>
-    <dd>{{ case.reference }}</dd>
-    <dt>Category</dt>
-    <dd>{{ case.category }}</dd>
-    <dt>Status</dt>
-    <dd><span class="status status-{{ case.status|lower|replace(' ', '-') }}">{{ case.status }}</span></dd>
-    <dt>Submitted</dt>
-    <dd>{{ case.created_at|support_datetime }}</dd>
-    <dt>Last updated</dt>
-    <dd>{{ case.updated_at|support_datetime }}</dd>
-    <dt>Student</dt>
-    <dd>{{ case.student.name }}</dd>
-    <dt>Student ID</dt>
-    <dd>{{ case.student.external_id }}</dd>
-    <dt>Course</dt>
-    <dd>{{ case.student.course or "Not recorded" }}</dd>
-  </dl>
-  <h2>Description</h2>
-  <p class="description">{{ case.description }}</p>
-
-  <h2>Evidence</h2>
-  {% if evidence_items %}
-    <table class="case-table">
-      <thead>
-        <tr>
-          <th>File</th>
-          <th>Size</th>
-          <th>Uploaded</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for item in evidence_items %}
-          <tr>
-            <td>
-              <a href="{{ url_for('cases.download_evidence', case_ref=case.reference, stored_name=item.stored_name) }}">{{ item.original_name }}</a>
-            </td>
-            <td>{{ item.size_bytes }} bytes</td>
-            <td>{{ item.created_at|support_datetime }}</td>
-          </tr>
+<p class="crumbs"><a href="{{ url_for('dashboards.student_home') }}">Dashboard</a> <span aria-hidden="true">/</span> <a href="{{ url_for('cases.case_list') }}">My requests</a> <span aria-hidden="true">/</span> <span>{{ case.reference }}</span></p>
+<div class="case-title-row">
+  <h1>{{ case.category }} support request</h1>
+  <span class="status status-{{ case.status|lower|replace(' ', '-') }}">{{ case.status }}</span>
+</div>
+<p class="request-ref">Request {{ case.reference }}</p>
+<nav class="section-nav" aria-label="Request sections">
+  <a href="#details">Details</a>
+  <a href="#messages">Messages</a>
+  <a href="#attachments">Attachments</a>
+</nav>
+<div class="case-layout">
+  <div class="stack">
+    <section class="panel" id="details">
+      <h2>Description</h2>
+      <p class="description">{{ case.description }}</p>
+    </section>
+    <section class="panel" id="attachments">
+      <div class="section-head">
+        <h2>Attachments{% if evidence_items %} ({{ evidence_items|length }}){% endif %}</h2>
+      </div>
+      {% if evidence_items %}
+        <ul class="file-list">
+          {% for item in evidence_items %}
+            <li>
+              <span class="file-kind">{{ item.original_name.rsplit('.', 1)[-1]|upper }}</span>
+              <span class="file-meta">
+                <a href="{{ url_for('cases.download_evidence', case_ref=case.reference, stored_name=item.stored_name) }}">{{ item.original_name }}</a>
+                <span class="hint">{{ item.size_bytes|file_size }}</span>
+              </span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>No evidence has been uploaded for this request.</p>
+      {% endif %}
+      {% if upload_limit_reached %}
+        <p class="notice">This request already has five files.</p>
+      {% else %}
+        <form class="later-upload" method="post" action="{{ url_for('cases.upload_evidence', case_ref=case.reference) }}" enctype="multipart/form-data">
+          {{ form.hidden_tag() }}
+          <label for="later-evidence">Add evidence</label>
+          {{ form.evidence(id="later-evidence", accept=".pdf,.jpg,.jpeg,.png") }}
+          <p class="hint">PDF, JPEG, or PNG. One file, up to {{ evidence_limit_label }}.</p>
+          {% for error in form.evidence.errors %}<p class="error">{{ error }}</p>{% endfor %}
+          <p class="actions">{{ form.submit(class="button") }}</p>
+        </form>
+      {% endif %}
+    </section>
+    <section class="panel" id="messages">
+      <h2>Messages</h2>
+      <p class="hint">Messages are stored by the service and shown to you and the assigned officer.</p>
+      {% if messages %}
+        {% for message in messages %}
+          <article class="message {% if message.sender_role == 'Student' %}message-student{% else %}message-officer{% endif %}">
+            <p class="hint">{{ message.sender_name }} · {{ message.sender_role }} · {{ message.created_at|support_datetime }}</p>
+            {% if message.text %}
+              <p class="message-body">{{ message.text }}</p>
+            {% else %}
+              <p>This message could not be read.</p>
+            {% endif %}
+          </article>
         {% endfor %}
-      </tbody>
-    </table>
-  {% else %}
-    <p>No evidence has been uploaded for this request.</p>
-  {% endif %}
-
-  {% if upload_limit_reached %}
-    <p>This request already has five files.</p>
-  {% else %}
-    <form method="post" action="{{ url_for('cases.upload_evidence', case_ref=case.reference) }}" enctype="multipart/form-data">
-      {{ form.hidden_tag() }}
-      <label for="evidence">Add evidence</label>
-      {{ form.evidence(id="evidence", accept=".pdf,.jpg,.jpeg,.png") }}
-      <p class="hint">PDF, JPEG, or PNG. One file, up to {{ evidence_limit_label }}.</p>
-      {% for error in form.evidence.errors %}<p class="error">{{ error }}</p>{% endfor %}
-      <p class="actions">{{ form.submit(class="button") }}</p>
-    </form>
-  {% endif %}
-
-  <h2 id="messages">Messages</h2>
-  {% if messages %}
-    {% for message in messages %}
-      <article class="message">
-        <p class="hint">{{ message.sender_name }} · {{ message.sender_role }} · {{ message.created_at|support_datetime }}</p>
-        {% if message.text %}
-          <p class="message-body">{{ message.text }}</p>
-        {% else %}
-          <p>This message could not be read.</p>
-        {% endif %}
-      </article>
-    {% endfor %}
-  {% else %}
-    <p>No messages have been sent.</p>
-  {% endif %}
-  {% if message_block_reason %}
-    <p>{{ message_block_reason }}</p>
-  {% else %}
-    <form method="post" action="{{ url_for('cases.add_message', case_ref=case.reference) }}">
-      {{ message_form.hidden_tag() }}
-      <label for="message-body">Send a message</label>
-      {{ message_form.body(id="message-body") }}
-      {% for error in message_form.body.errors %}<p class="error">{{ error }}</p>{% endfor %}
-      <p class="actions">{{ message_form.submit(class="button") }}</p>
-    </form>
-  {% endif %}
-
-  <p><a href="{{ url_for('cases.case_list') }}">Back to your requests</a></p>
-</section>
+      {% else %}
+        <p>No messages have been sent.</p>
+      {% endif %}
+      {% if message_block_reason %}
+        <p class="notice">{{ message_block_reason }}</p>
+      {% else %}
+        <form method="post" action="{{ url_for('cases.add_message', case_ref=case.reference) }}">
+          {{ message_form.hidden_tag() }}
+          <label for="message-body">Send a message</label>
+          {{ message_form.body(id="message-body") }}
+          {% for error in message_form.body.errors %}<p class="error">{{ error }}</p>{% endfor %}
+          <p class="actions">{{ message_form.submit(class="button") }}</p>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+  <aside class="panel info-card">
+    <h2>Case information</h2>
+    <dl class="facts">
+      <dt>Status</dt><dd><span class="status status-{{ case.status|lower|replace(' ', '-') }}">{{ case.status }}</span></dd>
+      <dt>Category</dt><dd>{{ case.category }}</dd>
+      <dt>Submitted</dt><dd>{{ case.created_at|support_datetime }}</dd>
+      <dt>Updated</dt><dd>{{ case.updated_at|support_datetime }}</dd>
+      <dt>Student</dt><dd>{{ case.student.name }}</dd>
+      <dt>Student ID</dt><dd>{{ case.student.external_id }}</dd>
+      <dt>Course</dt><dd>{{ case.student.course or "Not recorded" }}</dd>
+      <dt>Officer</dt><dd>{% if case.officer %}{{ case.officer.name }}{% else %}No officer is assigned yet.{% endif %}</dd>
+    </dl>
+  </aside>
+</div>
 {% endblock %}

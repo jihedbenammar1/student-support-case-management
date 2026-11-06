@@ -1,7 +1,7 @@
 import os
 from datetime import datetime
 
-from flask import Flask, render_template, session
+from flask import Flask, render_template, request, session
 from werkzeug.exceptions import RequestEntityTooLarge
 from flask_login import current_user
 from sqlalchemy import text
@@ -53,6 +53,15 @@ def create_app(test_config=None):
 
     db.init_app(app)
     login_manager.init_app(app)
+
+    @app.before_request
+    def allow_combined_case_submission():
+        # CSRF reads the multipart body. Raise the cap before that read, and
+        # only for the combined student submission. Every other route keeps
+        # MAX_CONTENT_LENGTH, including the later one-file evidence upload.
+        if request.endpoint == "cases.create_case" and request.method == "POST":
+            request.max_content_length = app.config["MAX_CASE_SUBMISSION_BYTES"]
+
     csrf.init_app(app)
     limiter.init_app(app)
     login_manager.user_loader(_load_user)
@@ -85,6 +94,16 @@ def create_app(test_config=None):
         if isinstance(value, datetime):
             return value.strftime("%d %b %Y, %H:%M UTC")
         return "" if value is None else value
+
+    @app.template_filter("file_size")
+    def file_size(value):
+        if not isinstance(value, int) or value < 0:
+            return ""
+        if value < 1024:
+            return f"{value} bytes"
+        if value < 1024 * 1024:
+            return f"{value / 1024:.1f} KB"
+        return f"{value / (1024 * 1024):.1f} MB"
 
     @app.errorhandler(404)
     def not_found(_error):

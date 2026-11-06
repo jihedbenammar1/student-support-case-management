@@ -1,9 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Audit log — Admin{% endblock %}
+{% block title %}Audit log — UniSupport{% endblock %}
 {% block content %}
+<div class="page-head">
+  <div>
+    <h1>Audit log</h1>
+    <p class="page-intro">Read-only record of case changes. Login, logout, and downloads are not events. IP addresses are not shown.</p>
+  </div>
+</div>
 <section class="panel">
-  <p class="eyebrow">Administrator</p>
-  <h1>Audit log</h1>
   <form class="filters" method="get" action="{{ url_for('admin.audit_log') }}">
     <label>Action
       <select name="action">
@@ -17,7 +21,7 @@
   </form>
   {% if events %}
     <div class="table-scroll">
-      <table class="case-table">
+      <table class="case-table responsive-cases">
         <thead>
           <tr>
             <th>When</th>
@@ -31,12 +35,12 @@
         <tbody>
           {% for event in events %}
             <tr>
-              <td>{{ event.created_at|support_datetime }}</td>
-              <td>{{ event.action }}</td>
-              <td>{{ event.record_type }}</td>
-              <td>{{ event.record_id }}</td>
-              <td>{{ event.actor }}</td>
-              <td>{{ event.details }}</td>
+              <td data-label="When">{{ event.created_at|support_datetime }}</td>
+              <td data-label="Action">{{ event.action }}</td>
+              <td data-label="Record type">{{ event.record_type }}</td>
+              <td data-label="Record ID">{{ event.record_id }}</td>
+              <td data-label="Actor">{{ event.actor }}</td>
+              <td data-label="Details">{{ event.details }}</td>
             </tr>
           {% endfor %}
         </tbody>
