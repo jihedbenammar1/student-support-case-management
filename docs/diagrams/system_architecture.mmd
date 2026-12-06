@@ -1,0 +1,30 @@
+flowchart TB
+  subgraph browsers [Browsers]
+    student[Student browser]
+    officer[Support officer browser]
+    admin[Administrator browser]
+  end
+  flask[Flask application on local HTTP]
+  session[Authentication and session]
+  access[Role and case checks]
+  routes[Routes and business logic]
+  oversight[Administrator oversight of counts assignment and audit metadata]
+  orm[SQLAlchemy]
+  db[(SQLite database)]
+  uploads[Private evidence directory]
+  notes[Staff note encryption with NOTES_FERNET_KEY]
+  messages[Message encryption with MESSAGES_FERNET_KEY]
+  env[Environment secret configuration]
+
+  student --> flask
+  officer --> flask
+  admin --> flask
+  flask --> session --> access --> routes
+  routes --> oversight
+  routes --> orm --> db
+  routes --> uploads
+  routes -->|"Officer staff notes"| notes
+  routes -->|"Student and assigned officer"| messages
+  notes --> db
+  messages --> db
+  env --> flask

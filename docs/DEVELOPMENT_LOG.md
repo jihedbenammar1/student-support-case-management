@@ -2,7 +2,7 @@
 
 Status values: Pending, In progress, Complete.
 
-Nothing in this log is a test result. A stage is Complete only when its files or behaviour exist in the project. Testing claims are added only after a command has been run, and only in `docs/ASSESSMENT_REPORT.md`.
+A stage is Complete only when its files or behaviour exist in the project. Each stage records the test command and result from the run made in that stage. `docs/ASSESSMENT_REPORT.md` summarises those verified results. It does not replace this log, and a result is not added until the command has been run.
 
 ## Stage 0 — Repository hygiene and assessment documents
 
@@ -194,8 +194,39 @@ Nothing in this log is a test result. A stage is Complete only when its files or
 - Residual risk: case descriptions and evidence bytes are plaintext; evidence is not scanned for malware; losing a Fernet key makes the matching notes or messages unreadable; an officer deactivated after assignment can remain the assignee; login throttling is in memory; audit rows, including IP addresses, are kept without a retention limit. Bandit 1.8.6 cannot complete a scan on this Python version because it uses the removed `ast.Num` API and then skips the source files. That is a scanner limitation, not a clean security scan. Dependencies were not changed to force a Bandit result.
 - Tests: `.\venv\Scripts\python.exe -m pytest -q` resulted in `152 passed in 61.16s`. No tests failed or were skipped. The earlier 142 tests still pass. The tests used temporary SQLite files and temporary upload directories. They did not modify `instance/sscms.db` or the project `uploads` directory. No encryption key was rotated. `.\venv\Scripts\python.exe -m pip check` reported no broken requirements. `git diff --check` reported no whitespace errors.
 
-## Stage 10 — Testing evidence
+## Stage 10 — Documentation
 
-- Status: Pending
-- Scope: run the test suite and a static security scan, then copy the real output into the assessment report.
-- Tests: not run.
+- Status: Documentation draft, three Mermaid diagrams, and an evidence register written on 2026-11-04. Screenshots and the final submission are not done.
+- Done: `README.md` and `docs/ASSESSMENT_REPORT.md` were rewritten from the implemented application and from the evidence already recorded in this log. The report quotes the Stage 9 result `152 passed in 61.16s` and the `pip check` result `No broken requirements found.` It also records that Bandit 1.8.6 did not complete a scan on Python 3.15. No new test run or static scan was started for this entry. Later the same day, the review corrections were applied and `docs/diagrams/system_architecture.mmd`, `docs/diagrams/database_erd.mmd`, and `docs/diagrams/data_flow_trust_boundaries.mmd` were added. Those diagrams describe the local prototype only. `docs/EVIDENCE_REGISTER.md` then listed the planned screenshots. No image file was created, and the report does not link to one.
+- Not done: the screenshot files named in the evidence register, and submission packaging. The official marking rubric, word limit, deadline, and submission instructions were not in the repository and are not assumed.
+- Not changed: application code, tests, the database, uploads, and secrets.
+
+## Stage UI-1 — Student interface and combined evidence submission
+
+- Status: Implemented on 2026-11-04. Not committed.
+- Done: shared visual system and application shell; guest homepage, sign-in, and registration; student dashboard, request list, combined case-and-evidence form, and case detail. Officer and administrator pages use the same shell and were not redesigned. `POST /cases/new` can store up to five validated files in the same transaction as the case. The standalone evidence route keeps the original one-file request limit.
+- Tests: `.\venv\Scripts\python.exe -m pytest -q` resulted in `165 passed in 69.20s`. No tests failed or were skipped. The tests used temporary SQLite files and temporary upload directories. They did not modify `instance/sscms.db` or the project `uploads` directory. No encryption key was rotated.
+- Not changed: development database, uploads, secrets, and the Stage 10 documentation other than this entry.
+
+## Stage UI-2 — Interface across every role
+
+- Status: Implemented on 2026-11-04. Not committed.
+- Done: the same visual system now covers the public homepage, sign-in, registration, and the student, officer, and administrator workspaces. The homepage uses the local illustration `app/static/images/student-support.svg`. The sign-in page uses the local campus photograph `app/static/images/auth-campus.jpg` behind a navy overlay. Authenticated pages use a navy sidebar with only the routes that exist. Counts on each dashboard come from the signed-in user's authorised records. The administrator category chart uses those category counts. The combined request-and-evidence submission from Stage UI-1 is unchanged. No password reset, remember-me, editable student ID, or separate close-case action was added.
+- Tests: `.\venv\Scripts\python.exe -m pytest -q` resulted in `166 passed in 66.07s`. No tests failed or were skipped. `.\venv\Scripts\python.exe -m pip check` reported `No broken requirements found.` `git diff --check` reported no whitespace errors. The tests used temporary SQLite files and temporary upload directories. They did not modify `instance/sscms.db` or the project `uploads` directory. No encryption key was rotated.
+- Not changed: the development database, existing uploads, secrets, and the historical Stage 9 and Stage UI-1 results above. Screenshot files named in `docs/EVIDENCE_REGISTER.md` were not created, and those items remain NOT CAPTURED.
+
+## Stage UI-3 — Request list, form, and case-detail polish
+
+- Status: Implemented on 2026-11-06. Not committed.
+- Done: student request rows now lead with a category label such as "Academic support request", keep the full public reference as secondary text, and open through an "Open case" link. The new-request form is centred in the content area, with the heading clear of the sticky bar. The upload control is a drop zone with a real file input; selected files can be listed and removed before submit, and the form still works without JavaScript. Case details use a wider information column whose values wrap. Officer and administrator lists use the same request label. No title column, password reset, or extra route was added.
+- Tests: `.\venv\Scripts\python.exe -m pytest -q` resulted in `167 passed in 65.58s`. No tests failed or were skipped. The tests used temporary SQLite files and temporary upload directories. They did not modify `instance/sscms.db` or the project `uploads` directory. No encryption key was rotated.
+- Not changed: the development database, existing uploads, secrets, and the historical results recorded above. Evidence-register screenshots remain NOT CAPTURED.
+
+The UI-1, UI-2, and UI-3 entries above said "Not committed" when they were written. Commit `f8ec21e` later recorded that interface work and the combined case-and-evidence submission. Those earlier sentences are left as the contemporary record. They are not edited into a claim that the work was already committed on 4 or 6 November.
+
+## Stage 11 — Final assessment report
+
+- Status: Documentation updated on 2026-11-06. Not committed in this pass.
+- Done: `docs/ASSESSMENT_REPORT.md` now evaluates the application at `f8ec21e`. The current automated result used in the report is `167 passed in 74.71s`. The Stage 9 result `152 passed in 61.16s` is kept as history. The report adds Harvard-style references for Microsoft STRIDE guidance, NIST SP 800-218, OWASP ASVS 5.0.0, and the ICO data-protection principles. It states that Bandit 1.8.6 did not complete a scan. The three Mermaid diagrams were checked against the models and routes and were not redrawn. `README.md` and `docs/EVIDENCE_REGISTER.md` now distinguish the current 167-test result from the historical 152-test result. Screenshot items remain NOT CAPTURED.
+- Not done: a browser demonstration, a penetration test, a repeated `pip check`, and a completed Bandit scan. The scenario PDF, marking rubric, word limit, and presentation duration were not in the repository.
+- Not changed: application code, tests, the database, uploads, secrets, and the historical stage results above.

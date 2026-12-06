@@ -1,0 +1,66 @@
+erDiagram
+  User ||--o{ Case : "submits through student_id"
+  User |o--o{ Case : "may be assigned through assigned_officer_id"
+  Case ||--o{ Note : "contains"
+  User ||--o{ Note : "authors"
+  Case ||--o{ Message : "contains"
+  User ||--o{ Message : "sends"
+  Case ||--o{ Evidence : "has metadata for"
+  User ||--o{ Evidence : "uploads"
+  User |o--o{ AuditLog : "may perform"
+
+  User {
+    int id PK
+    string external_id UK
+    string name
+    string email UK
+    string course "nullable"
+    string role
+    string password_hash
+    bool active
+    datetime created_at
+  }
+  Case {
+    int id PK "internal"
+    string reference UK "public 16 hex"
+    int student_id FK "required"
+    string category
+    text description "plaintext"
+    string status
+    int assigned_officer_id FK "nullable"
+    datetime created_at
+    datetime updated_at
+  }
+  Note {
+    int id PK
+    int case_id FK
+    int author_id FK
+    text body "Fernet ciphertext"
+    datetime created_at
+  }
+  Message {
+    int id PK
+    int case_id FK
+    int sender_id FK
+    text body "Fernet ciphertext"
+    datetime created_at
+  }
+  Evidence {
+    int id PK
+    int case_id FK
+    string stored_name UK "points to a plaintext file"
+    string original_name "plaintext"
+    int size_bytes
+    int uploaded_by_id FK
+    datetime created_at
+  }
+  AuditLog {
+    int id PK
+    int user_id FK "nullable"
+    string action
+    string record_type
+    string record_id "nullable"
+    string ip_address "nullable"
+    string details
+    datetime created_at
+  }

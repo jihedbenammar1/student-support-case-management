@@ -1,0 +1,37 @@
+flowchart TB
+  subgraph client [Boundary A Untrusted browser]
+    browser[Student officer or administrator browser]
+  end
+  subgraph server [Boundary B Flask application]
+    csrf[CSRF input and file checks]
+    login[Authentication and password hash check]
+    roles[Role ownership and assignment checks]
+    noteKey[Encrypt staff note with NOTES_FERNET_KEY]
+    messageKey[Encrypt message with MESSAGES_FERNET_KEY]
+    auditWrite[Write the audit row with the change]
+  end
+  subgraph storage [Boundary C Local persistent storage]
+    database[(SQLite case description stored as plaintext)]
+    files[Evidence files stored as plaintext]
+  end
+  subgraph secrets [Boundary D Local secret configuration]
+    environment[Local environment file SECRET_KEY and two Fernet keys]
+  end
+
+  browser -->|"1 Credentials, then case text and files, over local HTTP"| csrf
+  csrf --> login
+  login -->|"2 Authentication and role checks"| roles
+  roles -->|"3 Student support request"| database
+  roles -->|"4 Case metadata and plaintext description"| database
+  roles -->|"5 Evidence upload and controlled download"| files
+  roles -->|"6 Officer status change, plaintext"| database
+  roles --> noteKey
+  roles --> messageKey
+  noteKey -->|"7 Staff note ciphertext"| database
+  messageKey -->|"8 Message ciphertext, server-side"| database
+  roles -->|"9 Administrator assignment"| database
+  roles --> auditWrite
+  auditWrite -->|"10 Audit event"| database
+  environment -->|"SECRET_KEY signs the session"| login
+  environment --> noteKey
+  environment --> messageKey
